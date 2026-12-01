@@ -29,6 +29,7 @@ feature: el workflow `release` comprueba en un job `preflight` que el tag apunta
 3. `git push origin main`, esperar a que el CI del commit de release esté en verde y después
    `git push origin --tags`. El tag dispara `release` (solo si está en `main` y el CI está verde)
    → GHCR; el workflow `desktop` publica los instaladores solo si cambió `apps/desktop`.
+   El workflow `release` crea además la release de GitHub (con notas generadas y `Latest`) si aún no existe, de modo que toda versión tiene su release; `desktop` la reutiliza para adjuntar los instaladores.
 
 ### Imagen al día con Node y herramientas
 

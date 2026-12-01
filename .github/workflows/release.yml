@@ -78,6 +78,10 @@ jobs:
     needs: preflight
     if: needs.preflight.outputs.on_main == 'true'
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      packages: write
+      checks: read
     steps:
       - uses: actions/checkout@v7
       - name: Set up BuildKit
@@ -165,3 +169,18 @@ jobs:
             docker tag tolocharadio:release "$tag"
             docker push "$tag"
           done
+      # El workflow `desktop` crea la release de GitHub solo cuando cambia
+      # apps/desktop. Para que toda versión tenga su release (y `Latest`
+      # apunte a la última), se crea aquí si aún no existe; si `desktop` la
+      # crea después, reutiliza esta y le adjunta los instaladores.
+      - name: Crear la release de GitHub si no existe
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "La release $TAG ya existe."
+            exit 0
+          fi
+          gh release create "$TAG" --verify-tag --latest \
+            --title "TolochaRadio $TAG" --generate-notes
