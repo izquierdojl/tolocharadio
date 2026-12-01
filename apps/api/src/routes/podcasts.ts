@@ -49,6 +49,11 @@ const queueOrderSchema = z.object({
   episodeIds: z.array(z.number().int().positive()),
 });
 
+const queueCurrentSchema = z.object({
+  episodeId: z.number().int().positive(),
+  previous: z.enum(["end", "next"]).optional(),
+});
+
 const favoriteSchema = z.object({
   episodeId: z.number().int().positive(),
 });
@@ -82,6 +87,18 @@ function parseIdParam(req: Request, name: string): number {
   const n = Number(raw);
   if (!Number.isSafeInteger(n) || n <= 0) {
     throw badRequest("VALIDATION_ERROR", `El parametro ${name} debe ser un entero positivo`);
+  }
+  return n;
+}
+
+function parseIdQuery(raw: unknown, name: string): number {
+  const message = `El parametro ${name} debe ser un entero positivo`;
+  if (typeof raw !== "string" || !/^\d+$/.test(raw)) {
+    throw badRequest("VALIDATION_ERROR", message);
+  }
+  const n = Number(raw);
+  if (!Number.isSafeInteger(n) || n <= 0) {
+    throw badRequest("VALIDATION_ERROR", message);
   }
   return n;
 }
@@ -266,23 +283,42 @@ export function podcastsRouter(ctx: AppContext): Router {
       const user = req.authUser;
       if (!user) throw unauthorized();
       const rawKeep = req.query.keepEpisodeId;
-      let keepEpisodeId: number | undefined;
-      if (rawKeep !== undefined) {
-        if (typeof rawKeep !== "string" || !/^\d+$/.test(rawKeep)) {
-          throw badRequest(
-            "VALIDATION_ERROR",
-            "El parametro keepEpisodeId debe ser un entero positivo",
-          );
-        }
-        keepEpisodeId = Number(rawKeep);
-        if (!Number.isSafeInteger(keepEpisodeId) || keepEpisodeId <= 0) {
-          throw badRequest(
-            "VALIDATION_ERROR",
-            "El parametro keepEpisodeId debe ser un entero positivo",
-          );
-        }
-      }
+      const keepEpisodeId =
+        rawKeep === undefined ? undefined : parseIdQuery(rawKeep, "keepEpisodeId");
       res.json({ queue: ctx.podcastQueue.clear(user.id, keepEpisodeId) });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.get("/podcasts/queue/current", auth, (req, res, next) => {
+    try {
+      const user = req.authUser;
+      if (!user) throw unauthorized();
+      res.json(ctx.podcastQueue.getCurrent(user.id));
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.put("/podcasts/queue/current", auth, (req, res, next) => {
+    try {
+      const user = req.authUser;
+      if (!user) throw unauthorized();
+      const body = parseBody(queueCurrentSchema, req.body);
+      const queue = ctx.podcastQueue.setCurrent(user.id, body.episodeId, body.previous ?? "next");
+      res.json({ queue });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  router.delete("/podcasts/queue/current", auth, (req, res, next) => {
+    try {
+      const user = req.authUser;
+      if (!user) throw unauthorized();
+      const episodeId = parseIdQuery(req.query.episodeId, "episodeId");
+      res.json({ queue: ctx.podcastQueue.releaseCurrent(user.id, episodeId) });
     } catch (err) {
       next(err);
     }

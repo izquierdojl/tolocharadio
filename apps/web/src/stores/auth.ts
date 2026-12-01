@@ -2,6 +2,13 @@ import { create } from "zustand";
 import type { AuthResponse, User } from "../lib/types.js";
 import { api, setAccessToken, refreshSession } from "../lib/api.js";
 
+let beforeLogout: (() => void) | null = null;
+
+/// Permite guardar estado que necesita la sesión justo antes de revocarla.
+export function registerBeforeLogout(hook: (() => void) | null): void {
+  beforeLogout = hook;
+}
+
 type AuthStatus = "loading" | "authenticated" | "guest";
 
 interface AuthState {
@@ -32,6 +39,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   async logout() {
+    beforeLogout?.();
     try {
       await api.post<{ ok: true }>("/auth/logout");
     } catch {

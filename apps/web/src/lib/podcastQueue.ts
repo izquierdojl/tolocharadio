@@ -1,26 +1,11 @@
-import type { PlaybackStatus } from "./playbackEngine.js";
-import type { PodcastEpisode } from "./types.js";
+import { filterByTitle } from "./textMatch.js";
+import type { PodcastEpisode, PodcastQueue } from "./types.js";
 
-/// Indica si el reproductor está en un estado en el que el episodio debe ocultarse de la cola.
-export function isQueueEpisodeActive(status: PlaybackStatus): boolean {
-  return status === "connecting" || status === "playing" || status === "reconnecting";
-}
-
-/// Reconstruye el orden completo de la cola conservando el hueco del episodio oculto.
-export function mergeQueueOrder(
-  allItems: PodcastEpisode[],
-  visibleOrder: number[],
-  hiddenEpisodeId?: number | null,
-): number[] {
-  if (hiddenEpisodeId === undefined || hiddenEpisodeId === null) return visibleOrder;
-
-  const hiddenIndex = allItems.findIndex((item) => item.id === hiddenEpisodeId);
-  if (hiddenIndex === -1) return visibleOrder;
-
-  const withoutHidden = visibleOrder.filter((id) => id !== hiddenEpisodeId);
-  const merged = [...withoutHidden];
-  merged.splice(Math.min(hiddenIndex, merged.length), 0, hiddenEpisodeId);
-  return merged;
+/// Filtra por título tanto el episodio en reproducción como los de a continuación.
+export function filterQueueByTitle(queue: PodcastQueue, term: string): PodcastQueue {
+  if (!term.trim()) return queue;
+  const current = queue.current ? (filterByTitle([queue.current], term)[0] ?? null) : null;
+  return { ...queue, current, items: filterByTitle(queue.items, term) };
 }
 
 /// Aplica un orden local de IDs sobre los episodios vigentes del servidor.

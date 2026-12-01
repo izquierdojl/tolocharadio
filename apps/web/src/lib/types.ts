@@ -176,7 +176,15 @@ export interface PodcastQueue {
   revision: number;
   updatedAt: number | null;
   limit: number;
+  /** Episodio en reproducción; nunca forma parte de `items`. */
+  current: PodcastEpisode | null;
+  /** Episodios a continuación. */
   items: PodcastEpisode[];
+}
+
+export interface PodcastQueueCurrent {
+  revision: number;
+  current: PodcastEpisode | null;
 }
 
 export interface PodcastQueueSummary {

@@ -12,6 +12,7 @@ TolochaRadio es un cliente web para la exploración y reproducción de emisoras 
 
 - Explorar el catálogo de RadioBrowser con búsqueda por nombre, país, idioma y etiquetas.
 - Reproductor flotante persistente: la música no se interrumpe al navegar.
+- Podcasts con salto entre dispositivos: el episodio en reproducción, su posición y la cola se sincronizan por usuario, para continuar en otro equipo con solo pulsar reproducir.
 - Guardar emisoras favoritas y consultar tu historial, aislados por usuario.
 - Cuentas propias con registro, sesiones y restablecimiento de contraseña.
 - Streaming autenticado sin exponer tu token en la URL.

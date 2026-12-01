@@ -48,7 +48,10 @@ Resumen de endpoints (todos bajo `/api/v1`):
 | `GET` | `/podcasts/subscriptions/opml` | autenticado | Exportación OPML 2.0 de suscripciones |
 | `DELETE` | `/podcasts/subscriptions/:podcastId` | autenticado | Baja de suscripción a un podcast |
 | `GET` | `/podcasts/home` | autenticado | Portada agregada (continuar, novedades, suscripciones, cola) |
-| `GET` | `/podcasts/queue` | autenticado | Cola de reproducción con su `revision` |
+| `GET` | `/podcasts/queue` | autenticado | Episodio en reproducción (`current`), cola a continuación (`items`) y `revision` |
+| `GET` | `/podcasts/queue/current` | autenticado | Solo el episodio en reproducción y la `revision` |
+| `PUT` | `/podcasts/queue/current` | autenticado | Selecciona el episodio en reproducción; el anterior vuelve a la cola (`previous`: `next`/`end`) |
+| `DELETE` | `/podcasts/queue/current` | autenticado | Libera `episodeId` si sigue siendo el actual y lo devuelve al principio de la cola |
 | `POST` | `/podcasts/queue` | autenticado | Añade o mueve un episodio al final o como siguiente (`position`) |
 | `PUT` | `/podcasts/queue/order` | autenticado | Reordena la cola con `baseRevision` (`409` si obsoleta) |
 | `DELETE` | `/podcasts/queue` | autenticado | Vacía la cola y conserva opcionalmente `keepEpisodeId` |

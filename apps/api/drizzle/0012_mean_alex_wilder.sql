@@ -1,0 +1,1 @@
+ALTER TABLE `podcast_queue_state` ADD `current_episode_id` integer REFERENCES podcast_episodes(id) ON DELETE set null;

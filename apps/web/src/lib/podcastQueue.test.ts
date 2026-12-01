@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   applyQueueOrder,
-  isQueueEpisodeActive,
-  mergeQueueOrder,
+  filterQueueByTitle,
   nextQueueEpisode,
   parseOpmlFeedUrls,
 } from "./podcastQueue.js";
@@ -35,14 +34,27 @@ describe("nextQueueEpisode", () => {
   });
 });
 
-describe("isQueueEpisodeActive", () => {
-  it("marca como activos solo los estados de conexión y reproducción", () => {
-    expect(isQueueEpisodeActive("connecting")).toBe(true);
-    expect(isQueueEpisodeActive("playing")).toBe(true);
-    expect(isQueueEpisodeActive("reconnecting")).toBe(true);
-    expect(isQueueEpisodeActive("paused")).toBe(false);
-    expect(isQueueEpisodeActive("failed")).toBe(false);
-    expect(isQueueEpisodeActive("idle")).toBe(false);
+describe("filterQueueByTitle", () => {
+  const queue = {
+    revision: 1,
+    updatedAt: 1,
+    limit: 200,
+    current: episode(1),
+    items: [episode(2), episode(12)],
+  };
+
+  it("devuelve la cola intacta sin término", () => {
+    expect(filterQueueByTitle(queue, "  ")).toBe(queue);
+  });
+
+  it("filtra el episodio en reproducción igual que el resto", () => {
+    const matching = filterQueueByTitle(queue, "episodio 1");
+    expect(matching.current?.id).toBe(1);
+    expect(matching.items.map((item) => item.id)).toEqual([12]);
+
+    const other = filterQueueByTitle(queue, "episodio 2");
+    expect(other.current).toBeNull();
+    expect(other.items.map((item) => item.id)).toEqual([2]);
   });
 });
 
@@ -62,32 +74,6 @@ describe("applyQueueOrder", () => {
     const result = applyQueueOrder(updated, [2, 1]);
     expect(result.map((item) => item.id)).toEqual([2, 1]);
     expect(result.find((item) => item.id === 1)?.isFavorite).toBe(true);
-  });
-});
-
-describe("mergeQueueOrder", () => {
-  const items = [episode(1), episode(2), episode(3), episode(4)];
-
-  it("devuelve el orden visible cuando no hay episodio oculto", () => {
-    expect(mergeQueueOrder(items, [4, 1, 3])).toEqual([4, 1, 3]);
-    expect(mergeQueueOrder(items, [4, 1, 3], null)).toEqual([4, 1, 3]);
-  });
-
-  it("conserva el hueco del oculto al principio", () => {
-    expect(mergeQueueOrder(items, [2, 3, 4], 1)).toEqual([1, 2, 3, 4]);
-  });
-
-  it("conserva el hueco del oculto en medio tras reordenar los visibles", () => {
-    expect(mergeQueueOrder(items, [1, 3, 4], 2)).toEqual([1, 2, 3, 4]);
-    expect(mergeQueueOrder(items, [4, 1, 3], 2)).toEqual([4, 2, 1, 3]);
-  });
-
-  it("conserva el hueco del oculto al final", () => {
-    expect(mergeQueueOrder(items, [1, 2, 3], 4)).toEqual([1, 2, 3, 4]);
-  });
-
-  it("devuelve el orden visible cuando el oculto no pertenece a la cola", () => {
-    expect(mergeQueueOrder(items, [2, 3], 99)).toEqual([2, 3]);
   });
 });
 

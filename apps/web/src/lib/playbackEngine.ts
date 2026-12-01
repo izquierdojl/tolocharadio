@@ -89,6 +89,8 @@ export class PlaybackEngine {
   private listenedMs = 0;
   private lastAudioTime: number | null = null;
   private pendingSeekSec: number | null = null;
+  /** Episodio cargado en pausa cuya fuente todavía no se ha asignado al audio. */
+  private cued = false;
 
   private connectTimer: ReturnType<typeof setTimeout> | null = null;
   private stableTimer: ReturnType<typeof setTimeout> | null = null;
@@ -125,6 +127,7 @@ export class PlaybackEngine {
       return;
     }
 
+    this.cued = false;
     this.kind = "radio";
     this.podcast = null;
     this.station = { id: station.id, url: station.url };
@@ -152,6 +155,32 @@ export class PlaybackEngine {
       return;
     }
 
+    this.cued = false;
+    this.loadPodcast(target);
+    this.status = "connecting";
+    this.emit();
+    this.beginConnect();
+  }
+
+  /**
+   * Carga un episodio en pausa, sin pedir token ni descargar audio. La fuente
+   * se resuelve al reanudar, aplicando la posición vigente en ese momento.
+   */
+  cuePodcast(target: PlaybackPodcastRef): void {
+    this.generation += 1;
+    this.clearTimers();
+    this.cued = true;
+    this.loadPodcast(target);
+    this.status = "paused";
+    // Se descarta la fuente anterior para que reanudar no la recupere.
+    const audio = this.deps.audio;
+    audio.pause();
+    audio.removeAttribute("src");
+    audio.load();
+    this.emit();
+  }
+
+  private loadPodcast(target: PlaybackPodcastRef): void {
     this.kind = "podcast";
     this.station = null;
     this.podcast = target;
@@ -164,9 +193,6 @@ export class PlaybackEngine {
     this.attempt = 0;
     this.error = null;
     this.buffering = false;
-    this.status = "connecting";
-    this.emit();
-    this.beginConnect();
   }
 
   seek(positionSec: number): void {
@@ -243,6 +269,7 @@ export class PlaybackEngine {
     this.listenedMs = 0;
     this.lastAudioTime = null;
     this.pendingSeekSec = null;
+    this.cued = false;
 
     const audio = this.deps.audio;
     audio.pause();
@@ -254,7 +281,7 @@ export class PlaybackEngine {
   private resume(): void {
     if (!this.station && !this.podcast) return;
     const audio = this.deps.audio;
-    if (!audio.src || audio.error) {
+    if (this.cued || !audio.src || audio.error) {
       this.status = "connecting";
       this.emit();
       this.beginConnect();
@@ -301,6 +328,7 @@ export class PlaybackEngine {
 
       this.lastProgressAt = this.now();
       try {
+        this.cued = false;
         this.deps.audio.src = source;
         if (kind === "podcast") {
           this.deps.audio.playbackRate = this.playbackRate;
@@ -353,7 +381,7 @@ export class PlaybackEngine {
   }
 
   private readonly onLoadedMetadata = (): void => {
-    if (this.kind !== "podcast") return;
+    if (this.kind !== "podcast" || this.cued) return;
     const rawDur = this.deps.audio.duration;
     if (typeof rawDur === "number" && Number.isFinite(rawDur) && rawDur > 0) {
       this.duration = rawDur;
@@ -405,7 +433,7 @@ export class PlaybackEngine {
 
   private readonly onTimeUpdate = (): void => {
     this.lastProgressAt = this.now();
-    if (this.kind !== "podcast") return;
+    if (this.kind !== "podcast" || this.cued) return;
     const audioTime = this.deps.audio.currentTime;
     if (typeof audioTime === "number" && Number.isFinite(audioTime) && audioTime >= 0) {
       if (this.status === "playing" && this.lastAudioTime !== null) {
@@ -437,6 +465,7 @@ export class PlaybackEngine {
   };
 
   private readonly onEnded = (): void => {
+    if (this.cued) return;
     if (this.kind === "podcast" && this.podcast) {
       const episodeId = this.podcast.episodeId;
       if (this.duration > 0) {
@@ -454,6 +483,7 @@ export class PlaybackEngine {
   };
 
   private readonly onError = (): void => {
+    if (this.cued) return;
     const kind = classifyMediaError(this.deps.audio.error?.code);
     if (kind === "aborted") return;
 

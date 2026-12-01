@@ -297,6 +297,10 @@ export const podcastQueueState = sqliteTable("podcast_queue_state", {
     .primaryKey()
     .references(() => users.id, { onDelete: "cascade" }),
   revision: integer("revision").notNull().default(0),
+  /** Episodio en reproducción; no forma parte de `podcast_queue_items`. */
+  currentEpisodeId: integer("current_episode_id").references(() => podcastEpisodes.id, {
+    onDelete: "set null",
+  }),
   updatedAt: integer("updated_at").notNull(),
 });
 

@@ -1,5 +1,10 @@
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { eq, sql } from "drizzle-orm";
+import { createDb } from "../src/db/client.js";
+import { applyMigrations, migrationsFolderPath } from "../src/db/migrate.js";
 import { setupServer } from "./helpers.js";
 import {
   favorites,
@@ -113,5 +118,50 @@ describe("db schema", () => {
 
     expect(await server.ctx.db.select().from(userStationStatsHourly)).toHaveLength(0);
     expect(await server.ctx.db.select().from(playbackSessions)).toHaveLength(0);
+  });
+
+  it("añade el episodio en reproducción sin perder la cola preexistente", () => {
+    // Base en el esquema anterior: se aplican las migraciones hasta la 0011.
+    const previous = mkdtempSync(join(tmpdir(), "tolocha-migrations-"));
+    const conn = createDb(":memory:");
+    try {
+      cpSync(migrationsFolderPath(), previous, { recursive: true });
+      const journalPath = join(previous, "meta", "_journal.json");
+      const journal = JSON.parse(readFileSync(journalPath, "utf8")) as {
+        entries: Array<{ idx: number }>;
+      };
+      journal.entries = journal.entries.filter((entry) => entry.idx <= 11);
+      writeFileSync(journalPath, JSON.stringify(journal));
+      applyMigrations(conn.db, previous);
+
+      conn.sqlite.exec(`
+        INSERT INTO users (id, email, password_hash, created_at) VALUES (1, 'old@example.com', 'x', 1);
+        INSERT INTO podcasts (id, feed_url, title, created_at)
+          VALUES (1, 'https://example.org/feed.xml', 'Feed', 1);
+        INSERT INTO podcast_episodes (id, podcast_id, guid, title, audio_url, created_at)
+          VALUES (7, 1, 'g7', 'Siete', 'https://example.org/7.mp3', 1);
+        INSERT INTO podcast_queue_state (user_id, revision, updated_at) VALUES (1, 4, 1);
+        INSERT INTO podcast_queue_items (user_id, episode_id, position, added_at) VALUES (1, 7, 0, 1);
+      `);
+
+      applyMigrations(conn.db, migrationsFolderPath());
+
+      const state = () =>
+        conn.sqlite
+          .prepare("SELECT revision, current_episode_id AS current FROM podcast_queue_state")
+          .get();
+      expect(state()).toEqual({ revision: 4, current: null });
+      expect(conn.sqlite.prepare("SELECT episode_id FROM podcast_queue_items").all()).toEqual([
+        { episode_id: 7 },
+      ]);
+
+      // Borrar el episodio referenciado anula el puntero en lugar de fallar.
+      conn.sqlite.exec("UPDATE podcast_queue_state SET current_episode_id = 7");
+      conn.sqlite.exec("DELETE FROM podcast_episodes WHERE id = 7");
+      expect(state()).toEqual({ revision: 4, current: null });
+    } finally {
+      conn.sqlite.close();
+      rmSync(previous, { recursive: true, force: true });
+    }
   });
 });

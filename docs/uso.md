@@ -47,7 +47,7 @@ La cabecera incorpora un selector **Radio | Podcasts** (visible si el servidor t
 - **Descubrir** (`/podcasts/descubrir`): búsqueda en el directorio configurado (`iTunes` por defecto o PodcastIndex), alta manual de una URL RSS e importación/exportación OPML.
 - **Suscripciones** (`/podcasts/suscripciones`): tus programas y baja de suscripción.
 - **Ficha** (`/podcasts/:podcastId`): portada, descripción y episodios paginados con filtros (sin empezar, en progreso, completados) y orden (recientes, duración, título).
-- **Cola** (`/podcasts/cola`): hasta 200 episodios ordenables por arrastre. El episodio en reproducción se oculta de la lista de pendientes y se controla desde el reproductor persistente; al pausarlo, detenerlo o cambiar de episodio vuelve a su posición. Cada fila pendiente permite marcar o quitar el episodio como favorito con el corazón. El botón **Vaciar cola** elimina los pendientes sin detener el episodio cargado. La cola se sincroniza por usuario con un número de revisión; si cambia en otro dispositivo, el servidor responde `409` y la vista se recarga.
+- **Cola** (`/podcasts/cola`): arriba aparece el episodio **En reproducción**, suene o esté en pausa, y debajo **A continuación**, hasta 200 episodios ordenables por arrastre. Cada fila permite reproducir, descargar, marcar como favorito y quitar. El botón **Vaciar cola** elimina los de a continuación y conserva el episodio en reproducción. La cola se sincroniza por usuario con un número de revisión; si cambia en otro dispositivo, el servidor responde `409` y la vista se recarga.
 - **Episodios favoritos** (`/podcasts/favoritos`): episodios marcados con el corazón, independientes de las emisoras favoritas.
 - **Estadísticas** (`/podcasts/estadisticas`): tiempo de contenido consumido, podcasts distintos, episodios empezados (≥ 30 s) y completados, tasa de finalización, media por episodio, evolución temporal, hábitos horarios, reparto por categoría y sesiones recientes. Son datos privados: solo tú puedes verlos.
 
@@ -57,7 +57,17 @@ El **título** de un episodio en cualquier lista y la **tarjeta** abren una fich
 
 Cuando el servidor publica la capacidad de descarga, cada fila y la ficha muestran un botón para guardar el archivo original. La descarga la gestiona el navegador o el escritorio, con el nombre `tolocharadio_<título del episodio>` que envía el servidor; la aplicación no mantiene una biblioteca offline ni reproduce sin conexión. Si el archivo ya no está disponible en el origen, se muestra un aviso de error.
 
-Al terminar un episodio se marca como completado, se retira de la cola y suena automáticamente el siguiente. Al vaciar la cola, el episodio cargado en el reproductor sigue sonando. En el cliente de escritorio las teclas multimedia **Siguiente** y **Anterior** controlan la cola.
+Al terminar un episodio se marca como completado, se retira de la cola y suena automáticamente el siguiente desde su posición guardada. Las teclas multimedia **Siguiente** y **Anterior** controlan la cola: **Siguiente** manda el episodio saltado al final.
+
+### Continuar en otro dispositivo
+
+Cada usuario tiene un único **episodio en reproducción**, que se sincroniza junto con su posición:
+
+- Al abrir la aplicación aparece en el reproductor, **en pausa** y donde lo dejaste; nunca empieza a sonar solo. Pulsa reproducir para continuar.
+- Un reproductor parado y visible se actualiza al volver a la aplicación y cada 30 segundos. No se modifica mientras suena algo ni cuando hay una emisora cargada.
+- Al reproducir otro episodio, el anterior vuelve al principio de **A continuación** si no lo habías terminado.
+- La **X** del reproductor lo quita de reproducción y lo devuelve al principio de la cola. Pasar a la radio o cerrar sesión lo conserva como episodio en reproducción.
+- No es un control remoto: si dos dispositivos suenan a la vez, cada uno guarda su progreso y queda como episodio en reproducción el último que se inició.
 
 El **perfil** permite elegir la **sección inicial** (`Radio` o `Podcasts`) que se abre al entrar. Las rutas antiguas `/radio/explorar`, `/radio/favoritos`, `/radio/historial`, `/radio/estadisticas` y `/radio/mis-emisoras` redirigen a sus rutas canónicas.
 

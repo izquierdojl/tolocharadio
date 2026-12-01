@@ -234,3 +234,87 @@ describe("PlaybackEngine", () => {
     );
   });
 });
+
+describe("PlaybackEngine.cuePodcast", () => {
+  const cueTarget = (episodeId: number, initialPositionSec = 120) => ({
+    episodeId,
+    resolveUrl: vi.fn(async () => `/stream/${episodeId}`),
+    initialPositionSec,
+    durationSec: 600,
+  });
+
+  it("deja el episodio en pausa en su posición sin pedir token ni reproducir", async () => {
+    const target = cueTarget(7);
+    engine.cuePodcast(target);
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(latest()).toMatchObject({
+      status: "paused",
+      currentTime: 120,
+      duration: 600,
+      listenedMs: 0,
+    });
+    expect(prepareSession).not.toHaveBeenCalled();
+    expect(target.resolveUrl).not.toHaveBeenCalled();
+    expect(audio.play).not.toHaveBeenCalled();
+    expect(audio.src).toBe("");
+  });
+
+  it("al reanudar conecta y aplica la posición", async () => {
+    engine.cuePodcast(cueTarget(7));
+    engine.toggle();
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(audio.src).toBe("/stream/7");
+    expect(audio.currentTime).toBe(120);
+    expect(latest()).toMatchObject({ status: "playing", currentTime: 120 });
+  });
+
+  it("aplica al reproducir un salto hecho en pausa", async () => {
+    engine.cuePodcast(cueTarget(7));
+    engine.skip(30);
+    expect(latest()).toMatchObject({ status: "paused", currentTime: 150 });
+
+    engine.toggle();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(audio.currentTime).toBe(150);
+  });
+
+  it("ignora los eventos tardíos del audio descartado", () => {
+    engine.cuePodcast(cueTarget(7));
+    audio.currentTime = 0;
+    audio.dispatchEvent(new Event("timeupdate"));
+    audio.dispatchEvent(new Event("ended"));
+    audio.triggerError(2);
+
+    expect(latest()).toMatchObject({ status: "paused", currentTime: 120 });
+  });
+
+  it.each([
+    ["una emisora", () => engine.play(STATION)],
+    ["otro episodio", () => engine.playPodcast(cueTarget(3, 0))],
+  ])("no reanuda la fuente anterior de %s", async (_label, playPrevious) => {
+    playPrevious();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(audio.src).not.toBe("");
+
+    engine.cuePodcast(cueTarget(7));
+    expect(audio.src).toBe("");
+    expect(audio.paused).toBe(true);
+    expect(latest()).toMatchObject({ status: "paused", currentTime: 120 });
+
+    engine.toggle();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(audio.src).toBe("/stream/7");
+  });
+
+  it("anula una conexión en curso", async () => {
+    engine.play(STATION);
+    engine.cuePodcast(cueTarget(7));
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(audio.src).toBe("");
+    expect(latest().status).toBe("paused");
+  });
+});
+

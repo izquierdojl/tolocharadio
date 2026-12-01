@@ -10,8 +10,7 @@ import {
   removeEpisodeFromQueue,
   reorderPodcastQueue,
 } from "../../lib/api.js";
-import { isQueueEpisodeActive } from "../../lib/podcastQueue.js";
-import { filterByTitle } from "../../lib/textMatch.js";
+import { filterQueueByTitle } from "../../lib/podcastQueue.js";
 import { ConfirmDialog } from "../../components/ConfirmDialog.js";
 import { QueuePanel } from "../../components/podcasts/QueuePanel.js";
 import { SearchInput } from "../../components/SearchInput.js";
@@ -22,31 +21,30 @@ export function PodcastQueue() {
   const queryClient = useQueryClient();
   const [confirmOpen, setConfirmOpen] = useState(false);
   const [term, setTerm] = useState("");
+  const removeCurrent = usePlayerStore((s) => s.removeCurrent);
+  // El episodio en reproducción puede haber cambiado en otro dispositivo.
   const queueQuery = useQuery({
     queryKey: ["podcast-queue"],
     queryFn: fetchPodcastQueue,
+    refetchOnMount: "always",
+    refetchOnWindowFocus: true,
   });
 
   const queue = queueQuery.data?.queue;
-  const filteredQueue = useMemo(() => {
-    const trimmed = term.trim();
-    if (!queue || !trimmed) return queue;
-    return { ...queue, items: filterByTitle(queue.items, trimmed) };
-  }, [queue, term]);
-  const podcasts = usePodcastSummaries(queue?.items.map((episode) => episode.podcastId) ?? []);
-  const activeEpisodeId = usePlayerStore((s) =>
-    s.kind === "podcast" && s.episode && isQueueEpisodeActive(s.status) ? s.episode.id : null,
+  const filteredQueue = useMemo(
+    () => (queue ? filterQueueByTitle(queue, term) : queue),
+    [queue, term],
   );
-  const loadedEpisodeId = usePlayerStore((s) =>
-    s.kind === "podcast" ? (s.episode?.id ?? null) : null,
+  const podcasts = usePodcastSummaries(
+    queue
+      ? [...(queue.current ? [queue.current] : []), ...queue.items].map(
+          (episode) => episode.podcastId,
+        )
+      : [],
   );
-  const keepEpisodeId =
-    loadedEpisodeId !== null && queue?.items.some((item) => item.id === loadedEpisodeId)
-      ? loadedEpisodeId
-      : undefined;
-  const clearableCount = queue
-    ? queue.items.filter((item) => item.id !== keepEpisodeId).length
-    : 0;
+  const clearableCount = queue?.items.length ?? 0;
+  const noMatches =
+    Boolean(term.trim()) && !filteredQueue?.current && (filteredQueue?.items.length ?? 0) === 0;
 
   const reorderMutation = useMutation({
     mutationFn: (input: { baseRevision: number; episodeIds: number[] }) =>
@@ -67,7 +65,8 @@ export function PodcastQueue() {
   });
 
   const removeMutation = useMutation({
-    mutationFn: (episodeId: number) => removeEpisodeFromQueue(episodeId),
+    mutationFn: ({ episodeId, isCurrent }: { episodeId: number; isCurrent: boolean }) =>
+      isCurrent ? removeCurrent(episodeId) : removeEpisodeFromQueue(episodeId),
     onSuccess: ({ queue: updated }) => {
       queryClient.setQueryData(["podcast-queue"], { queue: updated });
       void queryClient.invalidateQueries({ queryKey: ["podcast-home"] });
@@ -80,7 +79,7 @@ export function PodcastQueue() {
   });
 
   const clearMutation = useMutation({
-    mutationFn: (keepEpisode: number | undefined) => clearPodcastQueue(keepEpisode),
+    mutationFn: clearPodcastQueue,
     onSuccess: ({ queue: updated }) => {
       queryClient.setQueryData(["podcast-queue"], { queue: updated });
       void queryClient.invalidateQueries({ queryKey: ["podcast-home"] });
@@ -105,7 +104,7 @@ export function PodcastQueue() {
             Podcasts
           </Link>
           <h1 className="text-2xl font-bold tracking-tight text-foreground">Cola de reproducción</h1>
-          <p className="text-sm text-muted">Episodios a continuación</p>
+          <p className="text-sm text-muted">En reproducción y a continuación</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {queue ? (
@@ -142,7 +141,7 @@ export function PodcastQueue() {
         <p className="text-sm text-rose-400">
           {queueQuery.error instanceof Error ? queueQuery.error.message : "No se pudo cargar la cola"}
         </p>
-      ) : !queue ? null : (filteredQueue?.items.length ?? 0) === 0 && term.trim() ? (
+      ) : !queue ? null : noMatches ? (
         <p className="py-10 text-center text-sm text-muted">
           No hay episodios en la cola que coincidan con «{term.trim()}».
         </p>
@@ -150,13 +149,12 @@ export function PodcastQueue() {
         <QueuePanel
           queue={filteredQueue ?? queue}
           podcasts={podcasts}
-          hiddenEpisodeId={activeEpisodeId}
-          hasActiveEpisode={activeEpisodeId !== null}
           reorderEnabled={!term.trim()}
           onReorder={(episodeIds) =>
             reorderMutation.mutate({ baseRevision: queue.revision, episodeIds })
           }
-          onRemove={(episodeId) => removeMutation.mutate(episodeId)}
+          onRemove={(episodeId) => removeMutation.mutate({ episodeId, isCurrent: false })}
+          onRemoveCurrent={(episodeId) => removeMutation.mutate({ episodeId, isCurrent: true })}
         />
       )}
 
@@ -165,11 +163,11 @@ export function PodcastQueue() {
         title="Vaciar la cola"
         description={`Se quitarán ${clearableCount} ${
           clearableCount === 1 ? "episodio" : "episodios"
-        } de la cola. La reproducción en curso no se detendrá.`}
+        } a continuación. El episodio en reproducción se conserva.`}
         confirmLabel="Vaciar cola"
         pending={clearMutation.isPending}
         destructive
-        onConfirm={() => clearMutation.mutate(keepEpisodeId)}
+        onConfirm={() => clearMutation.mutate()}
         onCancel={() => setConfirmOpen(false)}
       />
     </section>

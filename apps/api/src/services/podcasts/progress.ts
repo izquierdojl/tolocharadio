@@ -8,6 +8,7 @@ import {
 } from "../../db/schema.js";
 import { zonedBucket } from "../../lib/time.js";
 import type { PodcastCatalogService, PodcastEpisodeProgressView } from "./catalog.js";
+import { removeCompletedEpisode } from "./queue.js";
 
 const MAX_SESSION_LISTENED_MS = 24 * 60 * 60 * 1000; // 24 h
 const MAX_CLOCK_DRIFT_PAST_MS = 30 * 24 * 60 * 60 * 1000; // 30 dias
@@ -225,6 +226,12 @@ export class PodcastProgressService {
           },
         })
         .run();
+
+      // Solo la finalización explícita saca el episodio de la cola: el
+      // autocompletado ocurre mientras todavía está sonando.
+      if (input.completed === true) {
+        removeCompletedEpisode(tx, userId, episodeId, now);
+      }
 
       if (deltaMs > 0) {
         const bucket = zonedBucket(occurredAt, this.config.statsTimezone);
