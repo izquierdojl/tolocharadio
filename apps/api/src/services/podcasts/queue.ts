@@ -1,18 +1,68 @@
 import { and, asc, eq, max, ne, sql } from "drizzle-orm";
 import type { Config } from "../../config/env.js";
 import type { DB } from "../../db/client.js";
-import { podcastEpisodes, podcastQueueItems, podcastQueueState } from "../../db/schema.js";
+import {
+  podcastEpisodes,
+  podcastProgress,
+  podcastQueueItems,
+  podcastQueueState,
+} from "../../db/schema.js";
 import { badRequest, conflict } from "../../errors.js";
 import { toEpisodeItem, type PodcastCatalogService, type PodcastEpisodeItem } from "./catalog.js";
 
 export interface PodcastQueueView {
   revision: number;
   updatedAt: number | null;
+  /** Episodio en reproducción; nunca forma parte de `items`. */
+  current: PodcastEpisodeItem | null;
+  /** Episodios a continuación. */
   items: PodcastEpisodeItem[];
   limit: number;
 }
 
+export interface PodcastQueueCurrentView {
+  revision: number;
+  current: PodcastEpisodeItem | null;
+}
+
 export type QueueInsertPosition = "end" | "next";
+
+type Transaction = Parameters<Parameters<DB["transaction"]>[0]>[0];
+
+function bumpRevision(
+  tx: Transaction,
+  userId: number,
+  now: number,
+  changes: { currentEpisodeId?: number | null } = {},
+): void {
+  tx.update(podcastQueueState)
+    .set({ ...changes, revision: sql`${podcastQueueState.revision} + 1`, updatedAt: now })
+    .where(eq(podcastQueueState.userId, userId))
+    .run();
+}
+
+function queueItemFilter(userId: number, episodeId: number) {
+  return and(eq(podcastQueueItems.userId, userId), eq(podcastQueueItems.episodeId, episodeId));
+}
+
+/// Retira un episodio terminado tanto de «en reproducción» como de «a continuación».
+/// Se ejecuta dentro de la transacción que registra el progreso.
+export function removeCompletedEpisode(
+  tx: Transaction,
+  userId: number,
+  episodeId: number,
+  now: number,
+): void {
+  const removed = tx.delete(podcastQueueItems).where(queueItemFilter(userId, episodeId)).run();
+  const state = tx
+    .select({ currentEpisodeId: podcastQueueState.currentEpisodeId })
+    .from(podcastQueueState)
+    .where(eq(podcastQueueState.userId, userId))
+    .get();
+  const wasCurrent = state?.currentEpisodeId === episodeId;
+  if (!wasCurrent && removed.changes === 0) return;
+  bumpRevision(tx, userId, now, wasCurrent ? { currentEpisodeId: null } : {});
+}
 
 export class PodcastQueueService {
   constructor(
@@ -63,10 +113,111 @@ export class PodcastQueueService {
       revision: state.revision,
       updatedAt: state.updatedAt,
       limit: this.config.podcastQueueMax,
+      current: this.loadEpisode(userId, state.currentEpisodeId),
       items: rows.map((r) =>
         toEpisodeItem(r.episode, progressMap.get(r.episode.id) ?? null, favoritesSet.has(r.episode.id)),
       ),
     };
+  }
+
+  getCurrent(userId: number): PodcastQueueCurrentView {
+    const state = this.ensureState(userId);
+    return {
+      revision: state.revision,
+      current: this.loadEpisode(userId, state.currentEpisodeId),
+    };
+  }
+
+  /// Convierte un episodio en «en reproducción». El anterior, si no está
+  /// terminado, vuelve a «a continuación».
+  setCurrent(
+    userId: number,
+    episodeId: number,
+    previous: QueueInsertPosition = "next",
+  ): PodcastQueueView {
+    this.catalog.getEpisodeRow(episodeId);
+
+    this.db.transaction((tx) => {
+      const state = this.ensureState(userId);
+      if (state.currentEpisodeId === episodeId) return;
+
+      // Primero se saca el nuevo, de modo que libere hueco para el anterior.
+      tx.delete(podcastQueueItems).where(queueItemFilter(userId, episodeId)).run();
+      if (state.currentEpisodeId !== null) {
+        this.requeue(tx, userId, state.currentEpisodeId, previous);
+      }
+      bumpRevision(tx, userId, this.now(), { currentEpisodeId: episodeId });
+    });
+
+    return this.get(userId);
+  }
+
+  /// Deja de reproducir `episodeId` si sigue siendo el actual; en otro caso no
+  /// hace nada, para que un dispositivo atrasado no libere el de otro.
+  releaseCurrent(userId: number, episodeId: number): PodcastQueueView {
+    this.db.transaction((tx) => {
+      const state = this.ensureState(userId);
+      if (state.currentEpisodeId !== episodeId) return;
+
+      this.requeue(tx, userId, episodeId, "next");
+      bumpRevision(tx, userId, this.now(), { currentEpisodeId: null });
+    });
+
+    return this.get(userId);
+  }
+
+  private loadEpisode(userId: number, episodeId: number | null): PodcastEpisodeItem | null {
+    if (episodeId === null) return null;
+    const episode = this.db
+      .select()
+      .from(podcastEpisodes)
+      .where(eq(podcastEpisodes.id, episodeId))
+      .get();
+    if (!episode) return null;
+    const progress = this.catalog.loadUserProgressMap(userId, [episodeId]).get(episodeId);
+    const isFavorite = this.catalog.loadUserFavoritesSet(userId, [episodeId]).has(episodeId);
+    return toEpisodeItem(episode, progress ?? null, isFavorite);
+  }
+
+  /// Devuelve a la cola un episodio sin terminar, si todavía cabe.
+  private requeue(
+    tx: Transaction,
+    userId: number,
+    episodeId: number,
+    position: QueueInsertPosition,
+  ): void {
+    const progress = tx
+      .select({ completedAt: podcastProgress.completedAt })
+      .from(podcastProgress)
+      .where(and(eq(podcastProgress.userId, userId), eq(podcastProgress.episodeId, episodeId)))
+      .get();
+    if (progress && progress.completedAt !== null) return;
+
+    tx.delete(podcastQueueItems).where(queueItemFilter(userId, episodeId)).run();
+    const row = tx
+      .select({
+        count: sql<number>`COUNT(*)`,
+        last: max(podcastQueueItems.position),
+      })
+      .from(podcastQueueItems)
+      .where(eq(podcastQueueItems.userId, userId))
+      .get();
+    if (Number(row?.count ?? 0) >= this.config.podcastQueueMax) return;
+
+    if (position === "next") {
+      tx.update(podcastQueueItems)
+        .set({ position: sql`${podcastQueueItems.position} + 1` })
+        .where(eq(podcastQueueItems.userId, userId))
+        .run();
+    }
+    tx.insert(podcastQueueItems)
+      .values({
+        userId,
+        episodeId,
+        position: position === "next" ? 0 : Number(row?.last ?? -1) + 1,
+        addedAt: this.now(),
+      })
+      .run();
   }
 
   summary(userId: number): {
@@ -84,7 +235,8 @@ export class PodcastQueueService {
     };
   }
 
-  countForUser(userId: number): number {    const row = this.db
+  countForUser(userId: number): number {
+    const row = this.db
       .select({ value: sql<number>`COUNT(*)` })
       .from(podcastQueueItems)
       .where(eq(podcastQueueItems.userId, userId))
@@ -101,6 +253,7 @@ export class PodcastQueueService {
 
     return this.db.transaction((tx) => {
       const state = this.ensureState(userId);
+      if (state.currentEpisodeId === episodeId) return this.get(userId);
 
       const existing = tx
         .select({ position: podcastQueueItems.position })
@@ -269,10 +422,12 @@ export class PodcastQueueService {
           ),
         )
         .run();
-      tx.update(podcastQueueState)
-        .set({ revision: sql`${podcastQueueState.revision} + 1`, updatedAt: now })
-        .where(eq(podcastQueueState.userId, state.userId))
-        .run();
+      bumpRevision(
+        tx,
+        state.userId,
+        now,
+        state.currentEpisodeId === episodeId ? { currentEpisodeId: null } : {},
+      );
     });
     return this.get(userId);
   }

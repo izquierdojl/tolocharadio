@@ -27,7 +27,7 @@ export function PlayerBar() {
     status,
     error,
     toggle,
-    stop,
+    dismiss,
     retry,
     seek,
     skip,
@@ -238,7 +238,7 @@ export function PlayerBar() {
 
           <button
             type="button"
-            onClick={stop}
+            onClick={dismiss}
             title={isPodcast ? "Detener episodio" : "Quitar emisora"}
             className="flex size-9 shrink-0 items-center justify-center rounded-full text-pine-400 transition-all duration-150 active:scale-95 hover:bg-pine-800 hover:text-pine-100"
           >

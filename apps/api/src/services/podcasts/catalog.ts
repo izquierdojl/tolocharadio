@@ -395,14 +395,15 @@ export class PodcastCatalogService {
     const candidates = allIds.slice(maxEpisodes);
     const protectedIds = new Set<number>();
 
-    const refTables = [
-      "podcast_progress",
-      "podcast_favorites",
-      "podcast_queue_items",
-      "podcast_listen_sessions",
-      "user_podcast_stats_hourly",
-    ];
-    for (const tableName of refTables) {
+    const refColumns = [
+      ["podcast_progress", "episode_id"],
+      ["podcast_favorites", "episode_id"],
+      ["podcast_queue_items", "episode_id"],
+      ["podcast_queue_state", "current_episode_id"],
+      ["podcast_listen_sessions", "episode_id"],
+      ["user_podcast_stats_hourly", "episode_id"],
+    ] as const;
+    for (const [tableName, column] of refColumns) {
       try {
         const exists = tx.get<{ name: string }>(
           sql`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ${tableName}`,
@@ -410,7 +411,7 @@ export class PodcastCatalogService {
         if (!exists) continue;
         const rows = tx.all<{ episode_id: number }>(
           sql.raw(
-            `SELECT DISTINCT episode_id FROM ${tableName} WHERE episode_id IN (${candidates.join(",")})`,
+            `SELECT DISTINCT ${column} AS episode_id FROM ${tableName} WHERE ${column} IN (${candidates.join(",")})`,
           ),
         );
         for (const r of rows) protectedIds.add(Number(r.episode_id));

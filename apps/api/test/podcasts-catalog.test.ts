@@ -1,4 +1,6 @@
+import { eq } from "drizzle-orm";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { podcastEpisodes } from "../src/db/schema.js";
 import { computeFeedBackoffMs } from "../src/services/podcasts/refreshScheduler.js";
 import { request, setupServer } from "./helpers.js";
 
@@ -339,3 +341,58 @@ describe("Podcasts catalog, subscriptions, discovery, OPML y scheduler", () => {
     }
   });
 });
+
+describe("Poda de episodios y episodio en reproducción", () => {
+  it("no elimina el episodio en reproducción aunque no tenga progreso", async () => {
+    const srv = setupServer({ PODCASTS_ENABLED: "true" });
+    try {
+      await registerAndLogin(srv.app, "prune@example.com");
+      const userId = 1;
+      const feed = (from: number, count: number) => ({
+        title: "Feed enorme",
+        author: null,
+        description: null,
+        imageUrl: null,
+        language: null,
+        link: null,
+        categories: [],
+        episodes: Array.from({ length: count }, (_, i) => ({
+          guid: `ep-${from + i}`,
+          title: `Episodio ${from + i}`,
+          description: null,
+          audioUrl: `https://audio.example.org/${from + i}.mp3`,
+          publishedAt: (from + i) * 1000,
+          durationSec: 60,
+          imageUrl: null,
+          episodeNumber: null,
+          seasonNumber: null,
+          explicit: false,
+        })),
+      });
+      const feedUrl = "https://audio.example.org/huge.xml";
+      const meta = { etag: null, lastModified: null };
+
+      const podcast = srv.ctx.podcastCatalog.persistParsedFeed(feedUrl, feed(1, 2), meta);
+      const rows = srv.db.db.select().from(podcastEpisodes).all();
+      const current = rows.find((r) => r.guid === "ep-1")!;
+      const unused = rows.find((r) => r.guid === "ep-2")!;
+      srv.ctx.podcastQueue.setCurrent(userId, current.id);
+
+      // 500 episodios más recientes empujan fuera del límite a los dos antiguos.
+      srv.ctx.podcastCatalog.persistParsedFeed(feedUrl, feed(1000, 500), meta);
+
+      const remaining = srv.db.db
+        .select({ id: podcastEpisodes.id })
+        .from(podcastEpisodes)
+        .where(eq(podcastEpisodes.podcastId, podcast.id))
+        .all()
+        .map((r) => r.id);
+      expect(remaining).toContain(current.id);
+      expect(remaining).not.toContain(unused.id);
+      expect(srv.ctx.podcastQueue.get(userId).current?.id).toBe(current.id);
+    } finally {
+      srv.db.sqlite.close();
+    }
+  });
+});
+

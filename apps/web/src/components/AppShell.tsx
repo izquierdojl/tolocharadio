@@ -22,6 +22,7 @@ import { useAuthStore } from "../stores/auth.js";
 import { AboutSection } from "./AboutSection.js";
 import { EpisodeDetailDialog } from "./podcasts/EpisodeDetailDialog.js";
 import { PodcastAutoAdvance } from "./podcasts/PodcastAutoAdvance.js";
+import { PodcastCurrentSync } from "./podcasts/PodcastCurrentSync.js";
 import { SierraEmblem } from "./SierraEmblem.js";
 import { PlayerBar } from "./PlayerBar.js";
 import { ThemeToggle } from "./ThemeToggle.js";
@@ -440,6 +441,7 @@ export function AppShell() {
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
       <PodcastAutoAdvance />
+      <PodcastCurrentSync />
       <Header />
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-44 pt-6">
         <Outlet />

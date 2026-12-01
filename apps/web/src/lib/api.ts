@@ -8,6 +8,7 @@ import type {
   PodcastEpisodeSearchPage,
   PodcastHome,
   PodcastQueue,
+  PodcastQueueCurrent,
   PodcastSearchResult,
   PodcastSummary,
   PublicConfig,
@@ -356,6 +357,22 @@ export function fetchPodcastQueue(): Promise<{ queue: PodcastQueue }> {
   return api.get<{ queue: PodcastQueue }>("/podcasts/queue");
 }
 
+export function fetchCurrentEpisode(): Promise<PodcastQueueCurrent> {
+  return api.get<PodcastQueueCurrent>("/podcasts/queue/current");
+}
+
+/** `previous` indica dónde queda en la cola el episodio que deja de sonar. */
+export function setCurrentEpisode(
+  episodeId: number,
+  previous: "end" | "next" = "next",
+): Promise<{ queue: PodcastQueue }> {
+  return api.put<{ queue: PodcastQueue }>("/podcasts/queue/current", { episodeId, previous });
+}
+
+export function releaseCurrentEpisode(episodeId: number): Promise<{ queue: PodcastQueue }> {
+  return api.delete<{ queue: PodcastQueue }>(`/podcasts/queue/current?episodeId=${episodeId}`);
+}
+
 export function fetchPodcastQueueCount(): Promise<{ count: number; limit: number }> {
   return api.get<{ count: number; limit: number }>("/podcasts/queue/count");
 }
@@ -375,9 +392,8 @@ export function removeEpisodeFromQueue(episodeId: number): Promise<{ queue: Podc
   return api.delete<{ queue: PodcastQueue }>(`/podcasts/queue/${episodeId}`);
 }
 
-export function clearPodcastQueue(keepEpisodeId?: number): Promise<{ queue: PodcastQueue }> {
-  const query = keepEpisodeId === undefined ? "" : `?keepEpisodeId=${keepEpisodeId}`;
-  return api.delete<{ queue: PodcastQueue }>(`/podcasts/queue${query}`);
+export function clearPodcastQueue(): Promise<{ queue: PodcastQueue }> {
+  return api.delete<{ queue: PodcastQueue }>("/podcasts/queue");
 }
 
 export function reorderPodcastQueue(

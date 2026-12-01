@@ -64,6 +64,7 @@ describe("OpenAPI spec", () => {
       "/podcasts/queue",
       "/podcasts/queue/count",
       "/podcasts/queue/order",
+      "/podcasts/queue/current",
       "/podcasts/queue/{episodeId}",
       "/podcasts/stats",
     ];
@@ -147,6 +148,22 @@ describe("OpenAPI spec", () => {
     );
     expect(keep?.in).toBe("query");
     expect(keep?.schema?.type).toBe("integer");
+  });
+
+  it("documenta el episodio en reproducción y sus operaciones", () => {
+    const path = spec.paths["/podcasts/queue/current"] as Record<
+      "get" | "put" | "delete",
+      { security?: unknown; parameters?: Array<{ name: string; required?: boolean }> }
+    >;
+    for (const method of ["get", "put", "delete"] as const) {
+      expect(path[method]?.security).toBeDefined();
+    }
+    expect(path.delete.parameters).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: "episodeId", required: true })]),
+    );
+    const schemas = (spec.components as { schemas: Record<string, { required?: string[] }> })
+      .schemas;
+    expect(schemas.PodcastQueue!.required).toContain("current");
   });
 
   it("documenta la emisión y descarga firmada del archivo original", () => {

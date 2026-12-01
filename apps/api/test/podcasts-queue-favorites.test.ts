@@ -390,6 +390,323 @@ describe("Cola sincronizada de podcasts", () => {
   });
 });
 
+describe("Episodio en reproducción sincronizado", () => {
+  async function setupCurrent() {
+    const base = await setupFeed();
+    const id = (title: string) => base.episodes.find((e) => e.title === title)!.id;
+    return {
+      ...base,
+      queue: base.srv.ctx.podcastQueue,
+      a: id("Episodio Uno"),
+      b: id("Episodio Dos"),
+      c: id("Episodio Tres"),
+    };
+  }
+
+  const ids = (view: { items: Array<{ id: number }> }) => view.items.map((item) => item.id);
+
+  function saveProgress(
+    srv: Awaited<ReturnType<typeof setupFeed>>["srv"],
+    userId: number,
+    episodeId: number,
+    positionSec: number,
+    completed?: boolean,
+  ) {
+    return srv.ctx.podcastProgress.recordProgress(userId, episodeId, {
+      sessionId: `sess-${episodeId}`,
+      sequence: positionSec,
+      positionSec,
+      listenedMs: positionSec * 1000,
+      completed,
+    });
+  }
+
+  it("empieza sin episodio en reproducción y lo devuelve con su progreso, sin duplicarlo", async () => {
+    const { srv, queue, userId, a, b } = await setupCurrent();
+    try {
+      queue.add(userId, a);
+      queue.add(userId, b);
+      const before = queue.get(userId);
+      expect(before.current).toBeNull();
+      expect(ids(before)).toEqual([a, b]);
+
+      queue.setCurrent(userId, a);
+      saveProgress(srv, userId, a, 120);
+
+      const view = queue.get(userId);
+      expect(view.current).toMatchObject({ id: a, progress: { positionSec: 120 } });
+      expect(ids(view)).toEqual([b]);
+      expect(queue.getCurrent(userId)).toEqual({
+        revision: view.revision,
+        current: view.current,
+      });
+      expect(queue.countForUser(userId)).toBe(1);
+    } finally {
+      srv.db.sqlite.close();
+    }
+  });
+
+  it("devuelve el anterior sin terminar al principio de la cola, viniera o no de ella", async () => {
+    const { srv, queue, userId, a, b, c } = await setupCurrent();
+    try {
+      queue.add(userId, b);
+      queue.add(userId, c);
+      queue.setCurrent(userId, a);
+      const revision = queue.get(userId).revision;
+
+      const withQueued = queue.setCurrent(userId, c);
+      expect(withQueued.current?.id).toBe(c);
+      expect(ids(withQueued)).toEqual([a, b]);
+      expect(withQueued.revision).toBe(revision + 1);
+
+      queue.remove(userId, a);
+      const notQueued = queue.setCurrent(userId, a);
+      expect(notQueued.current?.id).toBe(a);
+      expect(ids(notQueued)).toEqual([c, b]);
+    } finally {
+      srv.db.sqlite.close();
+    }
+  });
+
+  it("envía el anterior al final con previous=end", async () => {
+    const { srv, queue, userId, a, b, c } = await setupCurrent();
+    try {
+      queue.setCurrent(userId, a);
+      queue.add(userId, b);
+      queue.add(userId, c);
+
+      const view = queue.setCurrent(userId, b, "end");
+      expect(view.current?.id).toBe(b);
+      expect(ids(view)).toEqual([c, a]);
+    } finally {
+      srv.db.sqlite.close();
+    }
+  });
+
+  it("no devuelve a la cola un anterior ya completado", async () => {
+    const { srv, queue, userId, a, b } = await setupCurrent();
+    try {
+      saveProgress(srv, userId, a, 600, true);
+      queue.setCurrent(userId, a);
+
+      const view = queue.setCurrent(userId, b);
+      expect(view.current?.id).toBe(b);
+      expect(ids(view)).toEqual([]);
+    } finally {
+      srv.db.sqlite.close();
+    }
+  });
+
+  it("no cambia nada al seleccionar o encolar el episodio que ya es el actual", async () => {
+    const { srv, queue, userId, a, b } = await setupCurrent();
+    try {
+      queue.add(userId, b);
+      const before = queue.setCurrent(userId, a);
+
+      for (const view of [
+        queue.setCurrent(userId, a),
+        queue.add(userId, a, "next"),
+        queue.add(userId, a, "end"),
+      ]) {
+        expect(view.revision).toBe(before.revision);
+        expect(view.current?.id).toBe(a);
+        expect(ids(view)).toEqual([b]);
+      }
+    } finally {
+      srv.db.sqlite.close();
+    }
+  });
+
+  it("con la cola llena conserva la cola y el progreso del anterior", async () => {
+    const { srv, userId, a, b, c } = await setupCurrent();
+    try {
+      const limited = new PodcastQueueService(
+        srv.db.db,
+        { ...srv.config, podcastQueueMax: 1 },
+        srv.ctx.podcastCatalog,
+      );
+      limited.setCurrent(userId, a);
+      saveProgress(srv, userId, a, 60);
+      limited.add(userId, c);
+
+      const view = limited.setCurrent(userId, b);
+      expect(view.current?.id).toBe(b);
+      expect(ids(view)).toEqual([c]);
+      expect(srv.ctx.podcastProgress.getProgress(userId, a)?.positionSec).toBe(60);
+
+      // Si el seleccionado venía de la cola, deja hueco para el anterior.
+      const swapped = limited.setCurrent(userId, c);
+      expect(ids(swapped)).toEqual([b]);
+    } finally {
+      srv.db.sqlite.close();
+    }
+  });
+
+  it("rechaza un episodio inexistente sin modificar nada", async () => {
+    const { srv, queue, userId, a } = await setupCurrent();
+    try {
+      const before = queue.setCurrent(userId, a);
+      expect(() => queue.setCurrent(userId, 9999)).toThrowError(
+        expect.objectContaining({ code: "EPISODE_NOT_FOUND" }),
+      );
+      const after = queue.get(userId);
+      expect(after.current?.id).toBe(a);
+      expect(after.revision).toBe(before.revision);
+    } finally {
+      srv.db.sqlite.close();
+    }
+  });
+
+  it("libera el actual devolviéndolo al principio y desoye a un dispositivo atrasado", async () => {
+    const { srv, queue, userId, a, b, c } = await setupCurrent();
+    try {
+      queue.setCurrent(userId, a);
+      queue.add(userId, c);
+
+      const before = queue.get(userId);
+      const stale = queue.releaseCurrent(userId, b);
+      expect(stale.revision).toBe(before.revision);
+      expect(stale.current?.id).toBe(a);
+      expect(ids(stale)).toEqual([c]);
+
+      const released = queue.releaseCurrent(userId, a);
+      expect(released.current).toBeNull();
+      expect(ids(released)).toEqual([a, c]);
+      expect(released.revision).toBe(before.revision + 1);
+    } finally {
+      srv.db.sqlite.close();
+    }
+  });
+
+  it("quitar el actual lo retira sin devolverlo y conserva su progreso", async () => {
+    const { srv, queue, userId, a, b } = await setupCurrent();
+    try {
+      queue.add(userId, b);
+      queue.setCurrent(userId, a);
+      saveProgress(srv, userId, a, 90);
+
+      const view = queue.remove(userId, a);
+      expect(view.current).toBeNull();
+      expect(ids(view)).toEqual([b]);
+      expect(srv.ctx.podcastProgress.getProgress(userId, a)?.positionSec).toBe(90);
+    } finally {
+      srv.db.sqlite.close();
+    }
+  });
+
+  it("vaciar y reordenar solo afectan a los episodios a continuación", async () => {
+    const { srv, queue, userId, a, b, c } = await setupCurrent();
+    try {
+      queue.setCurrent(userId, a);
+      queue.add(userId, b);
+      const full = queue.add(userId, c);
+
+      const reordered = queue.reorder(userId, full.revision, [c, b]);
+      expect(reordered.current?.id).toBe(a);
+      expect(ids(reordered)).toEqual([c, b]);
+
+      // `keepEpisodeId` con el actual se ignora: no está en la cola.
+      const cleared = queue.clear(userId, a);
+      expect(cleared.current?.id).toBe(a);
+      expect(ids(cleared)).toEqual([]);
+    } finally {
+      srv.db.sqlite.close();
+    }
+  });
+
+  it("un reordenado con la revisión previa a un cambio del actual entra en conflicto", async () => {
+    const { srv, queue, userId, a, b, c } = await setupCurrent();
+    try {
+      queue.add(userId, b);
+      const before = queue.add(userId, c);
+      queue.setCurrent(userId, a);
+
+      expect(() => queue.reorder(userId, before.revision, [c, b])).toThrowError(
+        expect.objectContaining({ code: "QUEUE_CONFLICT" }),
+      );
+    } finally {
+      srv.db.sqlite.close();
+    }
+  });
+
+  it("expone GET, PUT y DELETE de /podcasts/queue/current", async () => {
+    const { srv, token, a, b } = await setupCurrent();
+    const auth = { Authorization: `Bearer ${token}` };
+    const url = "/api/v1/podcasts/queue/current";
+    try {
+      const empty = await request(srv.app).get(url).set(auth).expect(200);
+      expect(empty.body).toEqual({ revision: 0, current: null });
+
+      await request(srv.app).put(url).set(auth).send({ episodeId: a }).expect(200);
+      const swapped = await request(srv.app)
+        .put(url)
+        .set(auth)
+        .send({ episodeId: b, previous: "end" })
+        .expect(200);
+      expect(swapped.body.queue.current.id).toBe(b);
+      expect(ids(swapped.body.queue)).toEqual([a]);
+
+      await request(srv.app)
+        .put(`/api/v1/podcasts/episodes/${b}/progress`)
+        .set(auth)
+        .send({ sessionId: "otro-dispositivo", sequence: 1, positionSec: 720, listenedMs: 1000 })
+        .expect(200);
+      const synced = await request(srv.app).get(url).set(auth).expect(200);
+      expect(synced.body.current).toMatchObject({ id: b, progress: { positionSec: 720 } });
+      const full = await request(srv.app).get("/api/v1/podcasts/queue").set(auth).expect(200);
+      expect(full.body.queue.current.id).toBe(b);
+
+      const released = await request(srv.app).delete(`${url}?episodeId=${b}`).set(auth).expect(200);
+      expect(released.body.queue.current).toBeNull();
+      expect(ids(released.body.queue)).toEqual([b, a]);
+
+      for (const body of [{}, { episodeId: "1" }, { episodeId: a, previous: "start" }]) {
+        const bad = await request(srv.app).put(url).set(auth).send(body).expect(422);
+        expect(bad.body.error.code).toBe("VALIDATION_ERROR");
+      }
+      for (const query of ["", "?episodeId=0", "?episodeId=abc"]) {
+        const bad = await request(srv.app).delete(`${url}${query}`).set(auth).expect(400);
+        expect(bad.body.error.code).toBe("VALIDATION_ERROR");
+      }
+
+      const missing = await request(srv.app)
+        .put(url)
+        .set(auth)
+        .send({ episodeId: 9999 })
+        .expect(404);
+      expect(missing.body.error.code).toBe("EPISODE_NOT_FOUND");
+
+      await request(srv.app).get(url).expect(401);
+      await request(srv.app).put(url).send({ episodeId: a }).expect(401);
+      await request(srv.app).delete(`${url}?episodeId=${a}`).expect(401);
+    } finally {
+      srv.db.sqlite.close();
+    }
+  });
+
+  it("aísla el episodio en reproducción por usuario", async () => {
+    const { srv, queue, userId, a, b } = await setupCurrent();
+    try {
+      const reg = await request(srv.app)
+        .post("/api/v1/auth/register")
+        .send({ email: "other@example.com", password: "Password123!", name: "Other" })
+        .expect(201);
+      const otherId = reg.body.user.id as number;
+
+      queue.setCurrent(userId, a);
+      queue.setCurrent(otherId, b);
+      queue.releaseCurrent(otherId, a);
+
+      expect(queue.get(userId).current?.id).toBe(a);
+      expect(queue.get(otherId).current?.id).toBe(b);
+      queue.remove(otherId, b);
+      expect(queue.get(userId).current?.id).toBe(a);
+    } finally {
+      srv.db.sqlite.close();
+    }
+  });
+});
+
 describe("Episodios favoritos de podcasts", () => {
   it("marca, lista y elimina favoritos sin tocar las emisoras favoritas de radio", async () => {
     const { srv, token, episodes } = await setupFeed();

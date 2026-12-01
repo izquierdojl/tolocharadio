@@ -264,14 +264,21 @@ const podcastSearchResultSchema = {
   },
 } as const;
 
+const podcastQueueCurrentProperty = {
+  description: "Episodio en reproduccion, con su progreso; no forma parte de `items`",
+  oneOf: [{ $ref: "#/components/schemas/PodcastEpisode" }, { type: "null" }],
+} as const;
+
 const podcastQueueSchema = {
   type: "object",
-  required: ["revision", "updatedAt", "items", "limit"],
+  required: ["revision", "updatedAt", "current", "items", "limit"],
   properties: {
     revision: { type: "integer" },
     updatedAt: { type: ["integer", "null"] },
     limit: { type: "integer" },
+    current: podcastQueueCurrentProperty,
     items: {
+      description: "Episodios a continuacion",
       type: "array",
       items: { $ref: "#/components/schemas/PodcastEpisode" },
     },
@@ -1803,6 +1810,103 @@ export function buildOpenApi(): Record<string, unknown> {
             "403": errorResponses["403"],
             "409": errorResponses["409"],
             "422": errorResponses["422"],
+          },
+        },
+      },
+      "/podcasts/queue/current": {
+        get: {
+          tags: ["Podcasts"],
+          summary: "Consultar solo el episodio en reproduccion",
+          ...requireAuth,
+          responses: {
+            "200": {
+              description: "Episodio en reproduccion (o null) y revision de la cola",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    required: ["revision", "current"],
+                    properties: {
+                      revision: { type: "integer" },
+                      current: podcastQueueCurrentProperty,
+                    },
+                  },
+                },
+              },
+            },
+            "401": errorResponses["401"],
+            "403": errorResponses["403"],
+          },
+        },
+        put: {
+          tags: ["Podcasts"],
+          summary: "Seleccionar el episodio en reproduccion",
+          description:
+            "El anterior, si no esta completado, vuelve a la cola: al principio (`next`) o al final (`end`).",
+          ...requireAuth,
+          requestBody: {
+            required: true,
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  required: ["episodeId"],
+                  properties: {
+                    episodeId: { type: "integer" },
+                    previous: { type: "string", enum: ["end", "next"], default: "next" },
+                  },
+                },
+              },
+            },
+          },
+          responses: {
+            "200": {
+              description: "Cola actualizada",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    required: ["queue"],
+                    properties: { queue: { $ref: "#/components/schemas/PodcastQueue" } },
+                  },
+                },
+              },
+            },
+            "401": errorResponses["401"],
+            "403": errorResponses["403"],
+            "404": errorResponses["404"],
+            "422": errorResponses["422"],
+          },
+        },
+        delete: {
+          tags: ["Podcasts"],
+          summary: "Liberar el episodio en reproduccion y devolverlo al principio de la cola",
+          description: "Solo actua si `episodeId` sigue siendo el episodio en reproduccion.",
+          ...requireAuth,
+          parameters: [
+            {
+              name: "episodeId",
+              in: "query",
+              required: true,
+              schema: { type: "integer", minimum: 1 },
+            },
+          ],
+          responses: {
+            "200": {
+              description: "Cola vigente",
+              content: {
+                "application/json": {
+                  schema: {
+                    type: "object",
+                    required: ["queue"],
+                    properties: { queue: { $ref: "#/components/schemas/PodcastQueue" } },
+                  },
+                },
+              },
+            },
+            "400": errorResponses["400"],
+            "401": errorResponses["401"],
+            "403": errorResponses["403"],
           },
         },
       },

@@ -1,16 +1,26 @@
 import { create } from "zustand";
-import type { PlaybackRate, PodcastEpisode, PodcastSummary, Station } from "../lib/types.js";
+import type {
+  PlaybackRate,
+  PodcastEpisode,
+  PodcastQueue,
+  PodcastSummary,
+  Station,
+} from "../lib/types.js";
 import {
   ensureValidToken,
   fetchPlaybackStatus,
   issueEpisodePlaybackToken,
   livePlaybackUrl,
   playbackUrl,
+  releaseCurrentEpisode,
+  removeEpisodeFromQueue,
   saveEpisodeProgress,
+  setCurrentEpisode,
 } from "../lib/api.js";
 import { PlaybackEngine, type PlaybackStatus } from "../lib/playbackEngine.js";
 import { supportsNativeHls } from "../lib/playbackSupervisor.js";
 import { toast } from "sonner";
+import { registerBeforeLogout } from "./auth.js";
 
 export type EpisodeEndedHook = (
   episode: PodcastEpisode,
@@ -21,6 +31,28 @@ let episodeEndedHook: EpisodeEndedHook | null = null;
 
 export function registerEpisodeEndedHook(hook: EpisodeEndedHook | null): void {
   episodeEndedHook = hook;
+}
+
+let currentChangedHook: (() => void) | null = null;
+
+/// Avisa cuando este dispositivo cambia el episodio en reproducción en el servidor.
+export function registerCurrentEpisodeChangedHook(hook: (() => void) | null): void {
+  currentChangedHook = hook;
+}
+
+export interface PlayerSyncInfo {
+  /** Aumenta con cada acción que altera lo que hay cargado en el reproductor. */
+  actions: number;
+  /** Hay envíos propios (progreso o episodio en reproducción) sin respuesta. */
+  pending: boolean;
+  /** Última versión del progreso del episodio cargado que conoce este cliente. */
+  knownProgressUpdatedAt: number;
+}
+
+let syncInfoProvider: (() => PlayerSyncInfo) | null = null;
+
+export function getPlayerSyncInfo(): PlayerSyncInfo {
+  return syncInfoProvider?.() ?? { actions: 0, pending: false, knownProgressUpdatedAt: 0 };
 }
 
 export type PodcastQueueAction = "next" | "previous";
@@ -38,7 +70,7 @@ export function dispatchPodcastQueueAction(action: PodcastQueueAction): void {
   queueActionHandler?.(action);
 }
 
-interface PlayerState {
+export interface PlayerState {
   kind: "radio" | "podcast" | null;
   station: Station | null;
   episode: PodcastEpisode | null;
@@ -59,10 +91,23 @@ interface PlayerState {
   playEpisode: (
     episode: PodcastEpisode,
     podcast: PodcastSummary,
-    options?: { startPositionSec?: number },
+    options?: {
+      startPositionSec?: number;
+      /** Dónde queda en la cola el episodio que deja de sonar. */
+      previous?: "end" | "next";
+    },
   ) => void;
+  /** Carga en pausa el episodio en reproducción sincronizado, sin sonar. */
+  restoreEpisode: (episode: PodcastEpisode, podcast: PodcastSummary) => void;
   toggle: () => void;
+  /** Vacía el reproductor guardando antes el progreso pendiente. */
   stop: () => void;
+  /** Vacía el reproductor sin enviar nada: manda lo que diga el servidor. */
+  unload: () => void;
+  /** Cierre pedido por el usuario: además libera el episodio en reproducción. */
+  dismiss: () => void;
+  /** Quita de la cola el episodio en reproducción y lo descarga si está aquí. */
+  removeCurrent: (episodeId: number) => Promise<{ queue: PodcastQueue }>;
   retry: () => void;
   seek: (positionSec: number) => void;
   skip: (deltaSec: number) => void;
@@ -111,6 +156,43 @@ export function computeResumePositionSec(episode: PodcastEpisode): number {
   return pos;
 }
 
+/// Posición en la que se restaura el episodio en reproducción: la guardada tal
+/// cual, salvo que ya alcance el final.
+export function computeRestorePositionSec(episode: PodcastEpisode): number {
+  const position = episode.progress?.positionSec ?? 0;
+  const duration = episode.progress?.durationSec ?? episode.durationSec ?? 0;
+  if (duration > 0 && position >= duration) return 0;
+  return Math.max(0, position);
+}
+
+interface ProgressSnapshot {
+  positionSec: number;
+  listenedMs: number;
+  completed: boolean;
+}
+
+/// Sesión de escucha del episodio cargado.
+interface ListenSession {
+  id: string;
+  sequence: number;
+  /** Último estado que el servidor ya tiene. */
+  confirmed: ProgressSnapshot;
+  confirmedSequence: number;
+  inFlight: number;
+  knownProgressUpdatedAt: number;
+}
+
+function makeListenSession(episode: PodcastEpisode, positionSec: number): ListenSession {
+  return {
+    id: makeSessionId(),
+    sequence: 0,
+    confirmed: { positionSec: Math.round(positionSec), listenedMs: 0, completed: false },
+    confirmedSequence: 0,
+    inFlight: 0,
+    knownProgressUpdatedAt: episode.progress?.updatedAt ?? 0,
+  };
+}
+
 let audio: HTMLAudioElement | null = null;
 
 export const usePlayerStore = create<PlayerState>((set, get) => {
@@ -119,32 +201,113 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
   audio.muted = loadMuted();
   audio.preload = "none";
 
-  let activeSessionId: string | null = null;
-  let activeSequence = 0;
+  let session: ListenSession | null = null;
   let progressTimer: ReturnType<typeof setInterval> | null = null;
+  let actions = 0;
+  let pendingSaves = 0;
+  let pendingPublications = 0;
+  let publications: Promise<unknown> = Promise.resolve();
+  let unpublished: { episodeId: number; previous: "end" | "next" } | null = null;
+
+  syncInfoProvider = () => ({
+    actions,
+    pending: pendingSaves > 0 || pendingPublications > 0,
+    knownProgressUpdatedAt: session?.knownProgressUpdatedAt ?? 0,
+  });
+
+  /// Las llamadas que cambian el episodio en reproducción se encadenan para que
+  /// el servidor las reciba en el mismo orden en que se pidieron.
+  const enqueuePublication = (request: () => Promise<unknown>, onError?: () => void) => {
+    pendingPublications += 1;
+    publications = publications
+      .then(request)
+      .then(
+        () => {
+          pendingPublications -= 1;
+          currentChangedHook?.();
+        },
+        () => {
+          pendingPublications -= 1;
+          onError?.();
+        },
+      )
+      .catch(() => undefined);
+  };
+
+  const publishCurrent = (episodeId: number, previous: "end" | "next" = "next") => {
+    unpublished = null;
+    enqueuePublication(
+      () => setCurrentEpisode(episodeId, previous),
+      () => {
+        if (get().episode?.id === episodeId) unpublished = { episodeId, previous };
+      },
+    );
+  };
 
   const flushEpisodeProgress = (opts: { completed?: boolean; keepalive?: boolean } = {}) => {
     const state = get();
-    if (state.kind !== "podcast" || !state.episode || !activeSessionId) return;
-    activeSequence += 1;
+    const listen = session;
+    if (state.kind !== "podcast" || !state.episode || !listen) return;
+    const snapshot: ProgressSnapshot = {
+      positionSec: Math.round(state.currentTime),
+      listenedMs: Math.round(state.listenedMs),
+      completed: opts.completed === true,
+    };
+    // Sin cambios locales no se envía nada: un dispositivo parado no debe pisar
+    // lo que se haya avanzado en otro.
+    const { confirmed } = listen;
+    if (
+      listen.inFlight === 0 &&
+      snapshot.positionSec === confirmed.positionSec &&
+      snapshot.listenedMs === confirmed.listenedMs &&
+      (!snapshot.completed || confirmed.completed)
+    ) {
+      return;
+    }
+
+    listen.sequence += 1;
+    const sequence = listen.sequence;
+    listen.inFlight += 1;
+    pendingSaves += 1;
     const dur =
       state.duration > 0
         ? Math.round(state.duration)
         : state.episode.durationSec ?? null;
+    const settle = () => {
+      listen.inFlight -= 1;
+      pendingSaves -= 1;
+    };
     void saveEpisodeProgress(
       state.episode.id,
       {
-        sessionId: activeSessionId,
-        sequence: activeSequence,
-        positionSec: Math.round(state.currentTime),
+        sessionId: listen.id,
+        sequence,
+        positionSec: snapshot.positionSec,
         durationSec: dur,
-        listenedMs: Math.round(state.listenedMs),
+        listenedMs: snapshot.listenedMs,
         completed: opts.completed,
         occurredAt: Date.now(),
         source: "web",
       },
       Boolean(opts.keepalive),
-    ).catch(() => undefined);
+    ).then(
+      (result) => {
+        settle();
+        if (sequence > listen.confirmedSequence) {
+          listen.confirmedSequence = sequence;
+          listen.confirmed = {
+            ...snapshot,
+            completed: snapshot.completed || listen.confirmed.completed,
+          };
+        }
+        listen.knownProgressUpdatedAt = Math.max(
+          listen.knownProgressUpdatedAt,
+          result.progress.updatedAt,
+        );
+      },
+      // El estado queda sin confirmar y se reintenta en el siguiente envío.
+      settle,
+    );
   };
 
   const stopProgressTimer = () => {
@@ -159,10 +322,32 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
     progressTimer = setInterval(() => {
       const state = get();
       if (state.kind === "podcast" && state.isPlaying) {
+        if (unpublished && unpublished.episodeId === state.episode?.id) {
+          publishCurrent(unpublished.episodeId, unpublished.previous);
+        }
         flushEpisodeProgress();
       }
     }, PROGRESS_INTERVAL_MS);
   };
+
+  /// Reanudar o reintentar un episodio cuenta como empezar a escucharlo.
+  const resumeEpisode = () => {
+    const state = get();
+    if (state.kind !== "podcast" || !state.episode) return;
+    if (state.status !== "paused" && state.status !== "failed") return;
+    startProgressTimer();
+    publishCurrent(state.episode.id);
+  };
+
+  const podcastTarget = (episode: PodcastEpisode, initialPositionSec: number) => ({
+    episodeId: episode.id,
+    resolveUrl: async () => {
+      const token = await issueEpisodePlaybackToken(episode.id);
+      return token.url;
+    },
+    initialPositionSec,
+    durationSec: episode.durationSec,
+  });
 
   if (typeof window !== "undefined") {
     window.addEventListener("pagehide", () => {
@@ -174,6 +359,12 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       }
     });
   }
+
+  // Al cerrar sesión se guarda el progreso y se vacía el reproductor; el
+  // episodio sigue siendo el «en reproducción» en los demás dispositivos.
+  registerBeforeLogout(() => {
+    if (get().kind === "podcast") get().stop();
+  });
 
   const engine = new PlaybackEngine({
     audio,
@@ -245,8 +436,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         flushEpisodeProgress();
         stopProgressTimer();
       }
-      activeSessionId = null;
-      activeSequence = 0;
+      session = null;
+      unpublished = null;
+      actions += 1;
 
       const isNew = get().kind !== "radio" || get().station?.id !== station.id;
       set(
@@ -277,8 +469,9 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
 
     playEpisode(episode, podcast, options) {
       const sameEpisode = get().kind === "podcast" && get().episode?.id === episode.id;
+      actions += 1;
       if (sameEpisode && get().status === "paused" && options?.startPositionSec === undefined) {
-        startProgressTimer();
+        resumeEpisode();
         engine.toggle();
         return;
       }
@@ -287,12 +480,11 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
         flushEpisodeProgress();
       }
 
-      activeSessionId = makeSessionId();
-      activeSequence = 0;
       const initialPositionSec =
         options?.startPositionSec !== undefined
           ? options.startPositionSec
           : computeResumePositionSec(episode);
+      session = makeListenSession(episode, initialPositionSec);
 
       set({
         kind: "podcast",
@@ -306,18 +498,34 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       });
 
       startProgressTimer();
-      engine.playPodcast({
-        episodeId: episode.id,
-        resolveUrl: async () => {
-          const token = await issueEpisodePlaybackToken(episode.id);
-          return token.url;
-        },
-        initialPositionSec,
-        durationSec: episode.durationSec,
+      publishCurrent(episode.id, options?.previous);
+      engine.playPodcast(podcastTarget(episode, initialPositionSec));
+    },
+
+    restoreEpisode(episode, podcast) {
+      const initialPositionSec = computeRestorePositionSec(episode);
+      actions += 1;
+      stopProgressTimer();
+      unpublished = null;
+      session = makeListenSession(episode, initialPositionSec);
+
+      set({
+        kind: "podcast",
+        station: null,
+        episode,
+        podcast,
+        nowPlaying: null,
+        currentTime: initialPositionSec,
+        duration: episode.durationSec ?? 0,
+        listenedMs: 0,
       });
+
+      engine.cuePodcast(podcastTarget(episode, initialPositionSec));
     },
 
     toggle() {
+      actions += 1;
+      resumeEpisode();
       engine.toggle();
     },
 
@@ -325,9 +533,14 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       if (get().kind === "podcast") {
         flushEpisodeProgress();
       }
+      get().unload();
+    },
+
+    unload() {
+      actions += 1;
       stopProgressTimer();
-      activeSessionId = null;
-      activeSequence = 0;
+      session = null;
+      unpublished = null;
       engine.stop();
       set({
         kind: null,
@@ -341,16 +554,43 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       });
     },
 
+    dismiss() {
+      const { kind, episode } = get();
+      get().stop();
+      if (kind === "podcast" && episode) {
+        enqueuePublication(() => releaseCurrentEpisode(episode.id));
+      }
+    },
+
+    removeCurrent(episodeId) {
+      const { kind, episode } = get();
+      if (kind === "podcast" && episode?.id === episodeId) get().stop();
+      // Va en la misma cadena que las publicaciones para que un registro
+      // pendiente no vuelva a ponerlo en reproducción.
+      return new Promise((resolve, reject) => {
+        enqueuePublication(() =>
+          removeEpisodeFromQueue(episodeId).then(resolve, (err: unknown) => {
+            reject(err);
+            throw err;
+          }),
+        );
+      });
+    },
+
     retry() {
+      actions += 1;
+      resumeEpisode();
       engine.retry();
     },
 
     seek(positionSec) {
+      actions += 1;
       engine.seek(positionSec);
       flushEpisodeProgress();
     },
 
     skip(deltaSec) {
+      actions += 1;
       engine.skip(deltaSec);
       flushEpisodeProgress();
     },
