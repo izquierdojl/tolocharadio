@@ -79,12 +79,15 @@ export interface PublicConfigFeatures {
   podcastOpml: boolean;
   podcastQueue: boolean;
   podcastFavorites: boolean;
+  podcastLists: boolean;
   podcastStats: boolean;
   podcastDownloads: boolean;
 }
 
 export interface PublicConfigLimits {
   podcastQueueMax: number;
+  podcastListsMax: number;
+  podcastListItemsMax: number;
   podcastSubscriptionsMax: number;
   podcastFeedMaxBytes: number;
   podcastEpisodesPageSize: number;
@@ -216,4 +219,20 @@ export interface ApiErrorBody {
     status: number;
     details?: Array<{ field: string; message: string }>;
   };
+}
+
+export interface PodcastListSummary {
+  id: number;
+  name: string;
+  description: string | null;
+  revision: number;
+  episodeCount: number;
+  createdAt: number;
+  updatedAt: number;
+  /** Solo cuando se consulta el listado con `episodeId`. */
+  containsEpisode?: boolean;
+}
+
+export interface PodcastList extends PodcastListSummary {
+  items: PodcastEpisode[];
 }

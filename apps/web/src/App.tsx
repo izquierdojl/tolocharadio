@@ -20,6 +20,8 @@ import { PodcastSubscriptions } from "./pages/podcasts/PodcastSubscriptions.js";
 import { PodcastShow } from "./pages/podcasts/PodcastShow.js";
 import { PodcastQueue } from "./pages/podcasts/PodcastQueue.js";
 import { PodcastFavorites } from "./pages/podcasts/PodcastFavorites.js";
+import { PodcastLists } from "./pages/podcasts/PodcastLists.js";
+import { PodcastListShow } from "./pages/podcasts/PodcastListShow.js";
 import { PodcastStats } from "./pages/podcasts/PodcastStats.js";
 
 const Stats = lazy(() => import("./pages/Stats.js").then((m) => ({ default: m.Stats })));
@@ -162,6 +164,26 @@ export function App() {
               <RequireAuth>
                 <PodcastsGate>
                   <PodcastFavorites />
+                </PodcastsGate>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/podcasts/listas"
+            element={
+              <RequireAuth>
+                <PodcastsGate>
+                  <PodcastLists />
+                </PodcastsGate>
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/podcasts/listas/:listId"
+            element={
+              <RequireAuth>
+                <PodcastsGate>
+                  <PodcastListShow />
                 </PodcastsGate>
               </RequireAuth>
             }

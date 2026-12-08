@@ -70,6 +70,7 @@ export interface ApiMock {
   fetchPodcast: Mock;
   fetchPodcastEpisodes: Mock;
   fetchPodcastQueue: Mock;
+  playPodcastList: Mock;
   removeEpisodeFromQueue: Mock;
   saveEpisodeProgress: Mock<typeof saveOk>;
   fetchCurrentEpisode: Mock<() => Promise<PodcastQueueCurrent>>;
@@ -89,6 +90,7 @@ export const apiMock: ApiMock = {
   fetchPodcast: vi.fn(),
   fetchPodcastEpisodes: vi.fn(),
   fetchPodcastQueue: vi.fn(),
+  playPodcastList: vi.fn(),
   removeEpisodeFromQueue: vi.fn(),
   saveEpisodeProgress: vi.fn<typeof saveOk>(),
   fetchCurrentEpisode: vi.fn<() => Promise<PodcastQueueCurrent>>(),
@@ -107,6 +109,7 @@ function resetApiMock(apiMock: ApiMock): void {
   apiMock.fetchCurrentEpisode.mockReset().mockResolvedValue({ revision: 0, current: null });
   apiMock.fetchPodcast.mockReset().mockResolvedValue({ podcast: makePodcast() });
   apiMock.fetchPodcastEpisodes.mockReset();
+  apiMock.playPodcastList.mockReset().mockImplementation(async () => emptyQueue());
   apiMock.fetchPodcastQueue.mockReset().mockImplementation(async () => emptyQueue());
   apiMock.removeEpisodeFromQueue.mockReset().mockImplementation(async () => emptyQueue());
 }

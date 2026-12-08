@@ -4,6 +4,7 @@ import { Check, Pause, Play, RotateCcw, X } from "lucide-react";
 import type { PodcastEpisode, PodcastSummary } from "../../lib/types.js";
 import { formatEpisodeDate, formatEpisodeDuration } from "../../lib/podcastFormat.js";
 import { useEpisodeDetailStore } from "../../stores/episodeDetail.js";
+import { AddToListMenu } from "./AddToListMenu.js";
 import { EpisodeDownloadButton } from "./EpisodeDownloadButton.js";
 import { EpisodeFavoriteButton } from "./EpisodeFavoriteButton.js";
 import { EpisodeQueueMenu } from "./EpisodeQueueMenu.js";
@@ -156,6 +157,7 @@ export function EpisodeRow({ episode, podcast, showPodcast = false, onDismiss }:
             {playback.playTitle}
           </button>
           <EpisodeQueueMenu episodeId={episode.id} />
+          <AddToListMenu episodeId={episode.id} />
           <EpisodeDownloadButton episodeId={episode.id} episodeTitle={episode.title} />
           <EpisodeFavoriteButton
             isFavorite={favorite.isFavorite}

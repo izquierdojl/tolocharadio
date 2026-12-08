@@ -3,7 +3,7 @@ import { Router, type Request, type Response, type NextFunction } from "express"
 import { z } from "zod";
 import type { AppContext } from "../context.js";
 import { AppError, badRequest, forbidden, serviceUnavailable, unauthorized } from "../errors.js";
-import { routeParam } from "../lib/params.js";
+import { parseIdParam, parseIdQuery } from "../lib/params.js";
 import {
   ensureTimelineRange,
   parseGranularity,
@@ -78,30 +78,6 @@ const STREAM_COPY_HEADERS = [
   "etag",
   "last-modified",
 ] as const;
-
-function parseIdParam(req: Request, name: string): number {
-  const raw = routeParam(req, name);
-  if (!/^\d+$/.test(raw)) {
-    throw badRequest("VALIDATION_ERROR", `El parametro ${name} debe ser un entero positivo`);
-  }
-  const n = Number(raw);
-  if (!Number.isSafeInteger(n) || n <= 0) {
-    throw badRequest("VALIDATION_ERROR", `El parametro ${name} debe ser un entero positivo`);
-  }
-  return n;
-}
-
-function parseIdQuery(raw: unknown, name: string): number {
-  const message = `El parametro ${name} debe ser un entero positivo`;
-  if (typeof raw !== "string" || !/^\d+$/.test(raw)) {
-    throw badRequest("VALIDATION_ERROR", message);
-  }
-  const n = Number(raw);
-  if (!Number.isSafeInteger(n) || n <= 0) {
-    throw badRequest("VALIDATION_ERROR", message);
-  }
-  return n;
-}
 
 export function podcastsRouter(ctx: AppContext): Router {
   const router = Router();

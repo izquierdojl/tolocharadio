@@ -102,6 +102,8 @@ export interface Config {
   podcastIndexApiKey: string | null;
   podcastIndexApiSecret: string | null;
   podcastQueueMax: number;
+  podcastListsMax: number;
+  podcastListItemsMax: number;
   podcastSubscriptionsMax: number;
   podcastEpisodesPageSize: number;
   podcastOpmlMaxFeeds: number;
@@ -159,6 +161,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     podcastIndexApiKey: parsed.PODCASTINDEX_API_KEY?.trim() || null,
     podcastIndexApiSecret: parsed.PODCASTINDEX_API_SECRET?.trim() || null,
     podcastQueueMax: 200,
+    podcastListsMax: 50,
+    podcastListItemsMax: 200,
     podcastSubscriptionsMax: 200,
     podcastEpisodesPageSize: 50,
     podcastOpmlMaxFeeds: 200,

@@ -400,6 +400,7 @@ export class PodcastCatalogService {
       ["podcast_favorites", "episode_id"],
       ["podcast_queue_items", "episode_id"],
       ["podcast_queue_state", "current_episode_id"],
+      ["podcast_list_items", "episode_id"],
       ["podcast_listen_sessions", "episode_id"],
       ["user_podcast_stats_hourly", "episode_id"],
     ] as const;

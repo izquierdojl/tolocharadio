@@ -10,6 +10,7 @@ import { NowPlayingService } from "./services/nowPlaying.js";
 import { PodcastCatalogService } from "./services/podcasts/catalog.js";
 import { PodcastDiscoveryService } from "./services/podcasts/discovery.js";
 import { PodcastFavoritesService } from "./services/podcasts/favorites.js";
+import { PodcastListsService } from "./services/podcasts/lists.js";
 import { PodcastProgressService } from "./services/podcasts/progress.js";
 import { PodcastQueueService } from "./services/podcasts/queue.js";
 import { PodcastRefreshService } from "./services/podcasts/refreshScheduler.js";
@@ -36,6 +37,7 @@ export function createContext(config: Config, db: DB): AppContext {
   const podcastProgress = new PodcastProgressService(db, config, podcastCatalog);
   const podcastQueue = new PodcastQueueService(db, config, podcastCatalog);
   const podcastFavorites = new PodcastFavoritesService(db, podcastCatalog);
+  const podcastLists = new PodcastListsService(db, config, podcastCatalog);
   const podcastStats = new PodcastStatsService(db, config);
   return {
     config,
@@ -56,6 +58,7 @@ export function createContext(config: Config, db: DB): AppContext {
     podcastProgress,
     podcastQueue,
     podcastFavorites,
+    podcastLists,
     podcastStats,
   };
 }

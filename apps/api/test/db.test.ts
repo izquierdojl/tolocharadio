@@ -165,3 +165,21 @@ describe("db schema", () => {
     }
   });
 });
+
+describe("db schema: listas de podcast", () => {
+  it("borra en cascada las listas y sus elementos al eliminar el usuario", () => {
+    const { db } = setupServer();
+    db.sqlite.exec(`
+      INSERT INTO users (id, email, password_hash, created_at) VALUES (1, 'l@example.com', 'x', 1);
+      INSERT INTO podcasts (id, feed_url, title, created_at)
+        VALUES (1, 'https://example.org/feed.xml', 'Feed', 1);
+      INSERT INTO podcast_episodes (id, podcast_id, guid, title, audio_url, created_at)
+        VALUES (7, 1, 'g7', 'Siete', 'https://example.org/7.mp3', 1);
+      INSERT INTO podcast_lists (id, user_id, name, created_at, updated_at) VALUES (1, 1, 'Viaje', 1, 1);
+      INSERT INTO podcast_list_items (list_id, episode_id, position, added_at) VALUES (1, 7, 0, 1);
+      DELETE FROM users WHERE id = 1;
+    `);
+    expect(db.sqlite.prepare("SELECT * FROM podcast_lists").all()).toEqual([]);
+    expect(db.sqlite.prepare("SELECT * FROM podcast_list_items").all()).toEqual([]);
+  });
+});
