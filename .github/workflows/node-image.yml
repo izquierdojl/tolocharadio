@@ -2,8 +2,8 @@ name: node-image
 
 # Mantiene al día la base Node/Alpine de la última release publicada.
 # - push a main que toque .nvmrc o este workflow;
-# - a diario, comparando el último parche 22.x de nodejs.org y el digest de
-#   node:22-alpine con lo que lleva la imagen :latest;
+# - a diario, comparando el último parche 26.x de nodejs.org y el digest de
+#   node:26-alpine con lo que lleva la imagen :latest;
 # - manualmente, con opción de forzar la republicación.
 #
 # Importante: reconstruye el tag de la última release, nunca main, para que
@@ -30,7 +30,7 @@ permissions:
 env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
-  NODE_MAJOR: "22"
+  NODE_MAJOR: "26"
 
 concurrency:
   group: node-image

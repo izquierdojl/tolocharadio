@@ -9,7 +9,7 @@ conecta a tu servidor. Guía completa en [Escritorio](escritorio.md).
 
 ## Requisitos
 
-- Node.js >= 22 (se usa `.nvmrc`)
+- Node.js >= 26 (se usa `.nvmrc`)
 - npm >= 10
 - (Opcional) Docker >= 24 para el despliegue en contenedor
 
