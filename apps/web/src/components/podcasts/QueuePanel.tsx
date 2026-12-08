@@ -42,6 +42,7 @@ interface QueueRowProps {
   /** Controles previos a la portada: asa y posición, o el distintivo del actual. */
   leading: ReactNode;
   onRemove: (episodeId: number) => void;
+  removeLabel?: string;
   className?: string;
   style?: CSSProperties;
   ref?: Ref<HTMLLIElement>;
@@ -52,6 +53,7 @@ function QueueRow({
   podcast,
   leading,
   onRemove,
+  removeLabel = "Quitar de la cola",
   className = "border-line",
   style,
   ref,
@@ -130,8 +132,8 @@ function QueueRow({
       <button
         type="button"
         onClick={() => onRemove(episode.id)}
-        title="Quitar de la cola"
-        aria-label="Quitar de la cola"
+        title={removeLabel}
+        aria-label={removeLabel}
         className="inline-flex size-8 items-center justify-center rounded-lg text-muted transition hover:bg-surface-soft hover:text-rose-400"
       >
         <Trash2 className="size-4" />
@@ -146,9 +148,17 @@ interface SortableQueueItemProps {
   index: number;
   onRemove: (episodeId: number) => void;
   dragEnabled: boolean;
+  removeLabel?: string;
 }
 
-function SortableQueueItem({ episode, podcast, index, onRemove, dragEnabled }: SortableQueueItemProps) {
+function SortableQueueItem({
+  episode,
+  podcast,
+  index,
+  onRemove,
+  dragEnabled,
+  removeLabel,
+}: SortableQueueItemProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: episode.id,
   });
@@ -161,6 +171,7 @@ function SortableQueueItem({ episode, podcast, index, onRemove, dragEnabled }: S
       episode={episode}
       podcast={podcast}
       onRemove={onRemove}
+      removeLabel={removeLabel}
       leading={
         <>
           {dragEnabled ? (
@@ -183,6 +194,67 @@ function SortableQueueItem({ episode, podcast, index, onRemove, dragEnabled }: S
         </>
       }
     />
+  );
+}
+
+interface SortableEpisodeListProps {
+  episodes: PodcastEpisode[];
+  podcasts: Map<number, PodcastSummary>;
+  onReorder: (episodeIds: number[]) => void;
+  onRemove: (episodeId: number) => void;
+  dragEnabled?: boolean;
+  removeLabel?: string;
+}
+
+/// Episodios reordenables arrastrando. Conserva el orden local mientras se
+/// confirma en el servidor: quien la usa la remonta (`key`) para descartarlo.
+export function SortableEpisodeList({
+  episodes,
+  podcasts,
+  onReorder,
+  onRemove,
+  dragEnabled = true,
+  removeLabel,
+}: SortableEpisodeListProps) {
+  const [order, setOrder] = useState(() => episodes.map((item) => item.id));
+  const items = applyQueueOrder(episodes, order);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
+  );
+
+  const handleDragEnd = (event: DragEndEvent): void => {
+    if (!dragEnabled) return;
+    const { active, over } = event;
+    if (!over || active.id === over.id) return;
+    const oldIndex = items.findIndex((item) => item.id === active.id);
+    const newIndex = items.findIndex((item) => item.id === over.id);
+    if (oldIndex === -1 || newIndex === -1) return;
+    const nextOrder = arrayMove(items, oldIndex, newIndex).map((item) => item.id);
+    setOrder(nextOrder);
+    onReorder(nextOrder);
+  };
+
+  return (
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+      <SortableContext items={items.map((item) => item.id)} strategy={verticalListSortingStrategy}>
+        <ul className="flex flex-col gap-2">
+          {items.map((episode, index) => (
+            <SortableQueueItem
+              key={episode.id}
+              episode={episode}
+              podcast={podcasts.get(episode.podcastId)}
+              index={index}
+              onRemove={onRemove}
+              dragEnabled={dragEnabled}
+              removeLabel={removeLabel}
+            />
+          ))}
+        </ul>
+      </SortableContext>
+    </DndContext>
   );
 }
 
@@ -209,27 +281,7 @@ function QueuePanelList({
   onRemoveCurrent,
   reorderEnabled = true,
 }: QueuePanelProps) {
-  const [order, setOrder] = useState(() => queue.items.map((item) => item.id));
-  const items = applyQueueOrder(queue.items, order);
-  const { current } = queue;
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(TouchSensor, { activationConstraint: { delay: 200, tolerance: 6 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
-
-  const handleDragEnd = (event: DragEndEvent): void => {
-    if (!reorderEnabled) return;
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-    const oldIndex = items.findIndex((item) => item.id === active.id);
-    const newIndex = items.findIndex((item) => item.id === over.id);
-    if (oldIndex === -1 || newIndex === -1) return;
-    const nextOrder = arrayMove(items, oldIndex, newIndex).map((item) => item.id);
-    setOrder(nextOrder);
-    onReorder(nextOrder);
-  };
+  const { current, items } = queue;
 
   if (!current && items.length === 0) {
     return (
@@ -268,29 +320,13 @@ function QueuePanelList({
           <h2 id="cola-a-continuacion" className="text-sm font-semibold text-soft">
             A continuación
           </h2>
-          <DndContext
-            sensors={sensors}
-            collisionDetection={closestCenter}
-            onDragEnd={handleDragEnd}
-          >
-            <SortableContext
-              items={items.map((item) => item.id)}
-              strategy={verticalListSortingStrategy}
-            >
-              <ul className="flex flex-col gap-2">
-                {items.map((episode, index) => (
-                  <SortableQueueItem
-                    key={episode.id}
-                    episode={episode}
-                    podcast={podcasts.get(episode.podcastId)}
-                    index={index}
-                    onRemove={onRemove}
-                    dragEnabled={reorderEnabled}
-                  />
-                ))}
-              </ul>
-            </SortableContext>
-          </DndContext>
+          <SortableEpisodeList
+            episodes={items}
+            podcasts={podcasts}
+            onReorder={onReorder}
+            onRemove={onRemove}
+            dragEnabled={reorderEnabled}
+          />
         </section>
       ) : reorderEnabled ? (
         <EmptyNotice

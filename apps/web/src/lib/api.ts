@@ -7,6 +7,8 @@ import type {
   PodcastEpisodeProgress,
   PodcastEpisodeSearchPage,
   PodcastHome,
+  PodcastList,
+  PodcastListSummary,
   PodcastQueue,
   PodcastQueueCurrent,
   PodcastSearchResult,
@@ -416,4 +418,57 @@ export function addPodcastFavorite(episodeId: number): Promise<{ episode: Podcas
 
 export function removePodcastFavorite(episodeId: number): Promise<{ ok: true }> {
   return api.delete<{ ok: true }>(`/podcasts/favorites/${episodeId}`);
+}
+
+export function fetchPodcastLists(episodeId?: number): Promise<{ lists: PodcastListSummary[] }> {
+  const query = episodeId === undefined ? "" : `?episodeId=${episodeId}`;
+  return api.get<{ lists: PodcastListSummary[] }>(`/podcasts/lists${query}`);
+}
+
+export function fetchPodcastList(listId: number): Promise<{ list: PodcastList }> {
+  return api.get<{ list: PodcastList }>(`/podcasts/lists/${listId}`);
+}
+
+export function createPodcastList(input: {
+  name: string;
+  description?: string | null;
+}): Promise<{ list: PodcastList }> {
+  return api.post<{ list: PodcastList }>("/podcasts/lists", input);
+}
+
+export function updatePodcastList(
+  listId: number,
+  input: { name?: string; description?: string | null },
+): Promise<{ list: PodcastList }> {
+  return api.patch<{ list: PodcastList }>(`/podcasts/lists/${listId}`, input);
+}
+
+export function deletePodcastList(listId: number): Promise<{ ok: true }> {
+  return api.delete<{ ok: true }>(`/podcasts/lists/${listId}`);
+}
+
+export function addEpisodeToList(listId: number, episodeId: number): Promise<{ list: PodcastList }> {
+  return api.post<{ list: PodcastList }>(`/podcasts/lists/${listId}/items`, { episodeId });
+}
+
+export function removeEpisodeFromList(
+  listId: number,
+  episodeId: number,
+): Promise<{ list: PodcastList }> {
+  return api.delete<{ list: PodcastList }>(`/podcasts/lists/${listId}/items/${episodeId}`);
+}
+
+export function reorderPodcastList(
+  listId: number,
+  baseRevision: number,
+  episodeIds: number[],
+): Promise<{ list: PodcastList }> {
+  return api.put<{ list: PodcastList }>(`/podcasts/lists/${listId}/order`, {
+    baseRevision,
+    episodeIds,
+  });
+}
+
+export function playPodcastList(listId: number): Promise<{ queue: PodcastQueue }> {
+  return api.post<{ queue: PodcastQueue }>(`/podcasts/lists/${listId}/play`);
 }

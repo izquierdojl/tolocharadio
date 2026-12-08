@@ -396,3 +396,67 @@ describe("Poda de episodios y episodio en reproducción", () => {
   });
 });
 
+describe("Poda de episodios incluidos en listas", () => {
+  it("conserva un episodio antiguo cuya única referencia es una lista", async () => {
+    const srv = setupServer({ PODCASTS_ENABLED: "true" });
+    try {
+      await registerAndLogin(srv.app, "prune-lists@example.com");
+      const userId = 1;
+      const feed = (from: number, count: number) => ({
+        title: "Feed enorme",
+        author: null,
+        description: null,
+        imageUrl: null,
+        language: null,
+        link: null,
+        categories: [],
+        episodes: Array.from({ length: count }, (_, i) => ({
+          guid: `ep-${from + i}`,
+          title: `Episodio ${from + i}`,
+          description: null,
+          audioUrl: `https://audio.example.org/${from + i}.mp3`,
+          publishedAt: (from + i) * 1000,
+          durationSec: 60,
+          imageUrl: null,
+          episodeNumber: null,
+          seasonNumber: null,
+          explicit: false,
+        })),
+      });
+      const feedUrl = "https://audio.example.org/huge.xml";
+      const meta = { etag: null, lastModified: null };
+
+      const podcast = srv.ctx.podcastCatalog.persistParsedFeed(feedUrl, feed(1, 2), meta);
+      const rows = srv.db.db.select().from(podcastEpisodes).all();
+      const current = rows.find((r) => r.guid === "ep-1")!;
+      const unused = rows.find((r) => r.guid === "ep-2")!;
+      srv.db.sqlite
+        .prepare(
+          "INSERT INTO podcast_lists (id, user_id, name, created_at, updated_at) VALUES (1, ?, 'Viaje', 1, 1)",
+        )
+        .run(userId);
+      srv.db.sqlite
+        .prepare(
+          "INSERT INTO podcast_list_items (list_id, episode_id, position, added_at) VALUES (1, ?, 0, 1)",
+        )
+        .run(current.id);
+
+      // 500 episodios más recientes empujan fuera del límite a los dos antiguos.
+      srv.ctx.podcastCatalog.persistParsedFeed(feedUrl, feed(1000, 500), meta);
+
+      const remaining = srv.db.db
+        .select({ id: podcastEpisodes.id })
+        .from(podcastEpisodes)
+        .where(eq(podcastEpisodes.podcastId, podcast.id))
+        .all()
+        .map((r) => r.id);
+      expect(remaining).toContain(current.id);
+      expect(remaining).not.toContain(unused.id);
+      expect(srv.db.sqlite.prepare("SELECT episode_id FROM podcast_list_items").all()).toEqual([
+        { episode_id: current.id },
+      ]);
+    } finally {
+      srv.db.sqlite.close();
+    }
+  });
+});

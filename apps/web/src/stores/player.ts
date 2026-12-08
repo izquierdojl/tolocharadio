@@ -97,6 +97,11 @@ export interface PlayerState {
       previous?: "end" | "next";
     },
   ) => void;
+  /**
+   * Ejecuta un cambio de la cola que también cambia el episodio en reproducción,
+   * después de los avisos que aún estén en camino.
+   */
+  publishQueueChange: <T>(request: () => Promise<T>) => Promise<T>;
   /** Carga en pausa el episodio en reproducción sincronizado, sin sonar. */
   restoreEpisode: (episode: PodcastEpisode, podcast: PodcastSummary) => void;
   toggle: () => void;
@@ -500,6 +505,21 @@ export const usePlayerStore = create<PlayerState>((set, get) => {
       startProgressTimer();
       publishCurrent(episode.id, options?.previous);
       engine.playPodcast(podcastTarget(episode, initialPositionSec));
+    },
+
+    publishQueueChange<T>(request: () => Promise<T>): Promise<T> {
+      actions += 1;
+      unpublished = null;
+      return new Promise<T>((resolve, reject) => {
+        enqueuePublication(async () => {
+          try {
+            resolve(await request());
+          } catch (err) {
+            reject(err);
+            throw err;
+          }
+        });
+      });
     },
 
     restoreEpisode(episode, podcast) {

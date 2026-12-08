@@ -9,6 +9,7 @@ import type { NowPlayingService } from "./services/nowPlaying.js";
 import type { PodcastCatalogService } from "./services/podcasts/catalog.js";
 import type { PodcastDiscoveryService } from "./services/podcasts/discovery.js";
 import type { PodcastFavoritesService } from "./services/podcasts/favorites.js";
+import type { PodcastListsService } from "./services/podcasts/lists.js";
 import type { PodcastProgressService } from "./services/podcasts/progress.js";
 import type { PodcastQueueService } from "./services/podcasts/queue.js";
 import type { PodcastRefreshService } from "./services/podcasts/refreshScheduler.js";
@@ -47,6 +48,7 @@ export interface AppContext {
   podcastProgress: PodcastProgressService;
   podcastQueue: PodcastQueueService;
   podcastFavorites: PodcastFavoritesService;
+  podcastLists: PodcastListsService;
   podcastStats: PodcastStatsService;
 }
 

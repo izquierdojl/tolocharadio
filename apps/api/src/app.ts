@@ -14,6 +14,7 @@ import { customStationsRouter } from "./routes/customStations.js";
 import { favoritesRouter } from "./routes/favorites.js";
 import { historyRouter } from "./routes/history.js";
 import { playbackRouter } from "./routes/playback.js";
+import { podcastListsRouter } from "./routes/podcastLists.js";
 import { podcastsRouter } from "./routes/podcasts.js";
 import { stationsRouter } from "./routes/stations.js";
 import { statsRouter } from "./routes/stats.js";
@@ -89,6 +90,7 @@ export function createApp(ctx: AppContext): express.Express {
   app.use("/api/v1", suggestionsRouter(ctx));
   app.use("/api/v1", statsRouter(ctx));
   app.use("/api/v1", playbackRouter(ctx));
+  app.use("/api/v1", podcastListsRouter(ctx));
   app.use("/api/v1", podcastsRouter(ctx));
 
   app.get("/api/v1/openapi.json", (req, res) => {

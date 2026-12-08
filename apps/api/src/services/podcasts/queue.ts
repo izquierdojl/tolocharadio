@@ -1,4 +1,4 @@
-import { and, asc, eq, max, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, max, ne, sql } from "drizzle-orm";
 import type { Config } from "../../config/env.js";
 import type { DB } from "../../db/client.js";
 import {
@@ -161,6 +161,71 @@ export class PodcastQueueService {
 
       this.requeue(tx, userId, episodeId, "next");
       bumpRevision(tx, userId, this.now(), { currentEpisodeId: null });
+    });
+
+    return this.get(userId);
+  }
+
+  /// Pone una selección delante de la cola: el primer episodio pasa a «en
+  /// reproducción» y detrás quedan el resto, el que sonaba (si no está
+  /// terminado) y la cola anterior. Los terminados de `episodeIds` se saltan,
+  /// salvo que lo estén todos. Si no cabe, no se cambia nada.
+  insertAtFront(userId: number, episodeIds: number[]): PodcastQueueView {
+    this.db.transaction((tx) => {
+      const state = this.ensureState(userId);
+      const previous = state.currentEpisodeId;
+      const completed = new Set(
+        tx
+          .select({ episodeId: podcastProgress.episodeId })
+          .from(podcastProgress)
+          .where(
+            and(
+              eq(podcastProgress.userId, userId),
+              inArray(
+                podcastProgress.episodeId,
+                previous === null ? episodeIds : [...episodeIds, previous],
+              ),
+              isNotNull(podcastProgress.completedAt),
+            ),
+          )
+          .all()
+          .map((r) => r.episodeId),
+      );
+
+      const pending = episodeIds.filter((id) => !completed.has(id));
+      const [head, ...rest] = pending.length > 0 ? pending : episodeIds;
+      if (head === undefined) return;
+      const selected = new Set([head, ...rest]);
+
+      const requeued =
+        previous !== null && !selected.has(previous) && !completed.has(previous) ? [previous] : [];
+      const queued = tx
+        .select()
+        .from(podcastQueueItems)
+        .where(eq(podcastQueueItems.userId, userId))
+        .orderBy(asc(podcastQueueItems.position))
+        .all();
+      const next = [
+        ...rest,
+        ...requeued,
+        ...queued.map((r) => r.episodeId).filter((id) => !selected.has(id) && id !== previous),
+      ];
+      if (next.length > this.config.podcastQueueMax) {
+        throw badRequest(
+          "QUEUE_LIMIT_REACHED",
+          `La cola de reproducción permite un máximo de ${this.config.podcastQueueMax} episodios`,
+        );
+      }
+
+      const now = this.now();
+      const addedAt = new Map(queued.map((r) => [r.episodeId, r.addedAt]));
+      tx.delete(podcastQueueItems).where(eq(podcastQueueItems.userId, userId)).run();
+      next.forEach((episodeId, position) => {
+        tx.insert(podcastQueueItems)
+          .values({ userId, episodeId, position, addedAt: addedAt.get(episodeId) ?? now })
+          .run();
+      });
+      bumpRevision(tx, userId, now, { currentEpisodeId: head });
     });
 
     return this.get(userId);

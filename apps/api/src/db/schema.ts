@@ -321,3 +321,37 @@ export const podcastQueueItems = sqliteTable(
     index("podcast_queue_items_user_position").on(t.userId, t.position),
   ],
 );
+
+export const podcastLists = sqliteTable(
+  "podcast_lists",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description"),
+    revision: integer("revision").notNull().default(0),
+    createdAt: integer("created_at").notNull(),
+    updatedAt: integer("updated_at").notNull(),
+  },
+  (t) => [index("podcast_lists_user").on(t.userId)],
+);
+
+export const podcastListItems = sqliteTable(
+  "podcast_list_items",
+  {
+    listId: integer("list_id")
+      .notNull()
+      .references(() => podcastLists.id, { onDelete: "cascade" }),
+    episodeId: integer("episode_id")
+      .notNull()
+      .references(() => podcastEpisodes.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    addedAt: integer("added_at").notNull(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.listId, t.episodeId] }),
+    index("podcast_list_items_list_position").on(t.listId, t.position),
+  ],
+);

@@ -5,6 +5,7 @@ import type { PodcastEpisode, PodcastSummary } from "../../lib/types.js";
 import { useEpisodeDetailStore } from "../../stores/episodeDetail.js";
 import { usePlayerStore } from "../../stores/player.js";
 import { EpisodeDetailBody } from "./EpisodeDetailBody.js";
+import { AddToListMenu } from "./AddToListMenu.js";
 import { EpisodeDownloadButton } from "./EpisodeDownloadButton.js";
 import { EpisodeFavoriteButton } from "./EpisodeFavoriteButton.js";
 import { EpisodeQueueMenu } from "./EpisodeQueueMenu.js";
@@ -137,6 +138,7 @@ function EpisodeDetailContent({
             {playback.playTitle}
           </button>
           <EpisodeQueueMenu episodeId={episode.id} direction="up" />
+          <AddToListMenu episodeId={episode.id} direction="up" />
           <EpisodeFavoriteButton
             isFavorite={favorite.isFavorite}
             pending={favorite.pending}

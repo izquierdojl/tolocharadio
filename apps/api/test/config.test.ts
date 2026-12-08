@@ -102,11 +102,14 @@ describe("GET /api/v1/config", () => {
           podcastOpml: false,
           podcastQueue: false,
           podcastFavorites: false,
+          podcastLists: false,
           podcastStats: false,
           podcastDownloads: false,
         },
         limits: {
           podcastQueueMax: 200,
+          podcastListsMax: 50,
+          podcastListItemsMax: 200,
           podcastSubscriptionsMax: 200,
           podcastFeedMaxBytes: 5_242_880,
           podcastEpisodesPageSize: 50,
@@ -139,6 +142,7 @@ describe("GET /api/v1/config", () => {
         podcastOpml: true,
         podcastQueue: true,
         podcastFavorites: true,
+        podcastLists: true,
         podcastStats: true,
         podcastDownloads: true,
       });

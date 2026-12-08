@@ -9,6 +9,7 @@ import {
   History,
   Home,
   ListMusic,
+  ListVideo,
   LogOut,
   Menu,
   Mic,
@@ -49,6 +50,7 @@ const PODCAST_NAV_ITEMS: NavItem[] = [
   { to: "/podcasts/descubrir", label: "Descubrir", icon: Compass, auth: true },
   { to: "/podcasts/suscripciones", label: "Suscripciones", icon: Rss, auth: true },
   { to: "/podcasts/cola", label: "Cola", icon: ListMusic, auth: true },
+  { to: "/podcasts/listas", label: "Listas", icon: ListVideo, auth: true },
   { to: "/podcasts/favoritos", label: "Favoritos", icon: Heart, auth: true },
   { to: "/podcasts/estadisticas", label: "Estadísticas", icon: ChartColumn, auth: true },
 ];
@@ -289,19 +291,33 @@ function Header() {
                 key={item.to}
                 to={item.to}
                 end={item.end}
+                title={item.label}
                 className={({ isActive }) =>
-                  `flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-sm transition-colors ${
+                  `flex items-center gap-1.5 rounded-lg py-1.5 text-sm transition-colors ${
+                    section === "podcasts" ? "px-2 lg:px-3" : "px-3"
+                  } ${
                     isActive
                       ? "bg-surface-soft text-foreground"
                       : "text-soft hover:bg-surface-soft hover:text-foreground"
                   }`
                 }
               >
-                <Icon className="size-4" />
-                <span className="hidden lg:inline">{item.label}</span>
-                {item.to === "/podcasts/cola" ? (
-                  <QueueCountBadge count={queueCountValue} className="ml-1" />
-                ) : null}
+                {({ isActive }) => (
+                  <>
+                    <Icon className="size-4" />
+                    {/* Podcasts tiene demasiadas opciones para rotularlas todas. */}
+                    <span
+                      className={
+                        section === "podcasts" && !isActive ? "sr-only" : "hidden lg:inline"
+                      }
+                    >
+                      {item.label}
+                    </span>
+                    {item.to === "/podcasts/cola" ? (
+                      <QueueCountBadge count={queueCountValue} className="ml-1" />
+                    ) : null}
+                  </>
+                )}
               </NavLink>
             );
           })}

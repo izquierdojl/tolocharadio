@@ -67,6 +67,12 @@ describe("OpenAPI spec", () => {
       "/podcasts/queue/current",
       "/podcasts/queue/{episodeId}",
       "/podcasts/stats",
+      "/podcasts/lists",
+      "/podcasts/lists/{listId}",
+      "/podcasts/lists/{listId}/items",
+      "/podcasts/lists/{listId}/items/{episodeId}",
+      "/podcasts/lists/{listId}/order",
+      "/podcasts/lists/{listId}/play",
     ];
     for (const path of expected) {
       expect(spec.paths).toHaveProperty(path);
@@ -148,6 +154,21 @@ describe("OpenAPI spec", () => {
     );
     expect(keep?.in).toBe("query");
     expect(keep?.schema?.type).toBe("integer");
+  });
+
+  it("documenta las listas con autenticación, esquemas y campos de configuración", () => {
+    const listPaths = Object.entries(spec.paths).filter(([path]) => path.startsWith("/podcasts/lists"));
+    for (const [, operations] of listPaths) {
+      for (const operation of Object.values(operations) as Array<{ security?: unknown[] }>) {
+        expect(operation.security).toHaveLength(1);
+      }
+    }
+    expect(spec.components).toHaveProperty("schemas.PodcastList");
+    expect(spec.components).toHaveProperty("schemas.PodcastListSummary");
+    const config = JSON.stringify(spec.paths["/config"]);
+    for (const field of ["podcastLists", "podcastListsMax", "podcastListItemsMax"]) {
+      expect(config).toContain(field);
+    }
   });
 
   it("documenta el episodio en reproducción y sus operaciones", () => {

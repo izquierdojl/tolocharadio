@@ -285,6 +285,34 @@ const podcastQueueSchema = {
   },
 } as const;
 
+const podcastListSummarySchema = {
+  type: "object",
+  required: ["id", "name", "description", "revision", "episodeCount", "createdAt", "updatedAt"],
+  properties: {
+    id: { type: "integer" },
+    name: { type: "string" },
+    description: { type: ["string", "null"] },
+    revision: { type: "integer", description: "Cambia al variar los episodios o su orden" },
+    episodeCount: { type: "integer" },
+    createdAt: { type: "integer" },
+    updatedAt: { type: "integer" },
+    containsEpisode: { type: "boolean", description: "Solo si se consulta con `episodeId`" },
+  },
+} as const;
+
+const podcastListSchema = {
+  allOf: [
+    { $ref: "#/components/schemas/PodcastListSummary" },
+    {
+      type: "object",
+      required: ["items"],
+      properties: {
+        items: { type: "array", items: { $ref: "#/components/schemas/PodcastEpisode" } },
+      },
+    },
+  ],
+} as const;
+
 const podcastStatsSummarySchema = {
   type: "object",
   required: [
@@ -394,6 +422,151 @@ const bearer = {
   bearerAuth: { type: "http", scheme: "bearer", bearerFormat: "JWT" },
 };
 
+const listIdParam = { name: "listId", in: "path", required: true, schema: { type: "integer" } } as const;
+
+const listNameProperties = {
+  name: { type: "string", minLength: 1, maxLength: 100, description: "Unico por usuario" },
+  description: { type: ["string", "null"], maxLength: 500 },
+} as const;
+
+function jsonBody(required: string[], properties: Record<string, unknown>) {
+  return {
+    required: true,
+    content: { "application/json": { schema: { type: "object", required, properties } } },
+  };
+}
+
+function wrapped(description: string, key: string, schema: Record<string, unknown>) {
+  return {
+    description,
+    content: {
+      "application/json": {
+        schema: { type: "object", required: [key], properties: { [key]: schema } },
+      },
+    },
+  };
+}
+
+const listResponse = (description: string) =>
+  wrapped(description, "list", { $ref: "#/components/schemas/PodcastList" });
+
+function listOperation(
+  summary: string,
+  responses: Record<string, unknown>,
+  errors: Array<keyof typeof errorResponses>,
+  extra: Record<string, unknown> = {},
+) {
+  return {
+    tags: ["Podcasts"],
+    summary,
+    ...requireAuth,
+    ...extra,
+    responses: {
+      ...responses,
+      ...Object.fromEntries(
+        (["401", "403", ...errors] as const).map((status) => [status, errorResponses[status]]),
+      ),
+    },
+  };
+}
+
+const podcastListPaths = {
+  "/podcasts/lists": {
+    get: listOperation(
+      "Listas de episodios del usuario, ordenadas por nombre",
+      {
+        "200": wrapped("Listas", "lists", {
+          type: "array",
+          items: { $ref: "#/components/schemas/PodcastListSummary" },
+        }),
+      },
+      ["400"],
+      { parameters: [{ name: "episodeId", in: "query", required: false, schema: { type: "integer" } }] },
+    ),
+    post: listOperation(
+      "Crear una lista",
+      { "201": listResponse("Lista creada") },
+      ["400", "409", "422"],
+      {
+        description: "Errores: VALIDATION_ERROR, LIST_NAME_TAKEN, LISTS_LIMIT_REACHED.",
+        requestBody: jsonBody(["name"], listNameProperties),
+      },
+    ),
+  },
+  "/podcasts/lists/{listId}": {
+    get: listOperation("Detalle de una lista", { "200": listResponse("Lista") }, ["404"], {
+      parameters: [listIdParam],
+    }),
+    patch: listOperation(
+      "Renombrar o cambiar la descripcion",
+      { "200": listResponse("Lista actualizada") },
+      ["400", "404", "409", "422"],
+      { parameters: [listIdParam], requestBody: jsonBody([], listNameProperties) },
+    ),
+    delete: listOperation(
+      "Borrar una lista",
+      { "200": wrapped("Lista borrada", "ok", { type: "boolean" }) },
+      ["404"],
+      { parameters: [listIdParam] },
+    ),
+  },
+  "/podcasts/lists/{listId}/items": {
+    post: listOperation(
+      "Anadir un episodio al final",
+      {
+        "200": listResponse("El episodio ya estaba; sin cambios"),
+        "201": listResponse("Episodio anadido"),
+      },
+      ["400", "404", "422"],
+      {
+        description: "Errores: LIST_NOT_FOUND, EPISODE_NOT_FOUND, LIST_ITEMS_LIMIT_REACHED.",
+        parameters: [listIdParam],
+        requestBody: jsonBody(["episodeId"], { episodeId: { type: "integer" } }),
+      },
+    ),
+  },
+  "/podcasts/lists/{listId}/items/{episodeId}": {
+    delete: listOperation(
+      "Quitar un episodio (idempotente)",
+      { "200": listResponse("Lista actualizada") },
+      ["404"],
+      {
+        parameters: [
+          listIdParam,
+          { name: "episodeId", in: "path", required: true, schema: { type: "integer" } },
+        ],
+      },
+    ),
+  },
+  "/podcasts/lists/{listId}/order": {
+    put: listOperation(
+      "Reordenar una lista",
+      { "200": listResponse("Lista reordenada") },
+      ["400", "404", "409", "422"],
+      {
+        description: "Errores: LIST_CONFLICT (revision obsoleta), LIST_MISMATCH.",
+        parameters: [listIdParam],
+        requestBody: jsonBody(["baseRevision", "episodeIds"], {
+          baseRevision: { type: "integer" },
+          episodeIds: { type: "array", items: { type: "integer" } },
+        }),
+      },
+    ),
+  },
+  "/podcasts/lists/{listId}/play": {
+    post: listOperation(
+      "Insertar la lista delante de la cola de reproduccion",
+      { "200": wrapped("Cola actualizada", "queue", { $ref: "#/components/schemas/PodcastQueue" }) },
+      ["400", "404"],
+      {
+        description:
+          "El primer episodio no terminado pasa a `current`; detras quedan el resto, el que sonaba y la cola anterior. Si todos estan terminados se encola la lista entera. La lista no cambia. Errores: LIST_EMPTY, QUEUE_LIMIT_REACHED.",
+        parameters: [listIdParam],
+      },
+    ),
+  },
+};
+
 export function buildOpenApi(): Record<string, unknown> {
   return {
     openapi: "3.1.0",
@@ -449,6 +622,7 @@ export function buildOpenApi(): Record<string, unknown> {
                           "podcastOpml",
                           "podcastQueue",
                           "podcastFavorites",
+                          "podcastLists",
                           "podcastStats",
                           "podcastDownloads",
                         ],
@@ -462,6 +636,7 @@ export function buildOpenApi(): Record<string, unknown> {
                           podcastOpml: { type: "boolean" },
                           podcastQueue: { type: "boolean" },
                           podcastFavorites: { type: "boolean" },
+                          podcastLists: { type: "boolean" },
                           podcastStats: { type: "boolean" },
                           podcastDownloads: { type: "boolean" },
                         },
@@ -470,6 +645,8 @@ export function buildOpenApi(): Record<string, unknown> {
                         type: "object",
                         required: [
                           "podcastQueueMax",
+                          "podcastListsMax",
+                          "podcastListItemsMax",
                           "podcastSubscriptionsMax",
                           "podcastFeedMaxBytes",
                           "podcastEpisodesPageSize",
@@ -477,6 +654,8 @@ export function buildOpenApi(): Record<string, unknown> {
                         ],
                         properties: {
                           podcastQueueMax: { type: "integer" },
+                          podcastListsMax: { type: "integer" },
+                          podcastListItemsMax: { type: "integer" },
                           podcastSubscriptionsMax: { type: "integer" },
                           podcastFeedMaxBytes: { type: "integer" },
                           podcastEpisodesPageSize: { type: "integer" },
@@ -1937,6 +2116,7 @@ export function buildOpenApi(): Record<string, unknown> {
           },
         },
       },
+      ...podcastListPaths,
       "/podcasts/favorites": {
         get: {
           tags: ["Podcasts"],
@@ -2701,6 +2881,8 @@ export function buildOpenApi(): Record<string, unknown> {
         PodcastSummary: podcastSummarySchema,
         PodcastEpisode: podcastEpisodeSchema,
         PodcastQueue: podcastQueueSchema,
+        PodcastListSummary: podcastListSummarySchema,
+        PodcastList: podcastListSchema,
         PodcastSearchResult: podcastSearchResultSchema,
         PodcastStatsSummary: podcastStatsSummarySchema,
         PodcastStatsTopPodcast: podcastStatsTopPodcastSchema,
