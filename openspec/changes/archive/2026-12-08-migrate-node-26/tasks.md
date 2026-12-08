@@ -16,7 +16,7 @@
 
 - [x] 3.1 Ejecutar `npm ci` y `npm run verify:full` con Node 26 (contenedor `node:26-alpine` con `python3 make g++` o entorno local equivalente); verificar que termina en verde y que el build reporta `precache 17 entries` (sin el aviso de glob).
 - [x] 3.2 Construir la imagen con `NODE_VERSION=26.14.0` y ejecutar el smoke test de `/api/v1/health`; verificar que el contenedor arranca, responde `ok` y no hay errores de `better-sqlite3`/`sharp` en los logs.
-- [ ] 3.3 Abrir PR desde `feat/migrate-node-26`, esperar `quality` y `docker` en verde; verificar el estado de los checks con `gh pr checks`.
+- [x] 3.3 Abrir PR desde `feat/migrate-node-26`, esperar `quality` y `docker` en verde; verificar el estado de los checks con `gh pr checks`.
 
 ## Workflow follow-up
 
