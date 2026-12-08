@@ -5,7 +5,7 @@
   "type": "module",
   "description": "API REST de TolochaRadio",
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   },
   "scripts": {
     "dev": "tsx watch src/index.ts",

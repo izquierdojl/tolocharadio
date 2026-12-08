@@ -35,10 +35,10 @@ feature: el workflow `release` comprueba en un job `preflight` que el tag apunta
 
 El workflow `node-image` mantiene al día la base Node/Alpine de **la última release publicada**:
 se ejecuta al cambiar `.nvmrc` o el propio workflow en `main`, **a diario** y a mano. Compara
-el último parche `22.x` de `nodejs.org/dist/index.json` **y el digest de
-`node:22-alpine`** con lo que lleva la imagen `:latest`; si cambia cualquiera, reconstruye
+el último parche `26.x` de `nodejs.org/dist/index.json` **y el digest de
+`node:26-alpine`** con lo que lleva la imagen `:latest`; si cambia cualquiera, reconstruye
 el tag de la última release y publica `:latest` y `:node<versión>` (por ejemplo,
-`node22.23.4`) sin tocar la versión de la aplicación. **Nunca construye desde `main`**, para
+`node26.14.0`) sin tocar la versión de la aplicación. **Nunca construye desde `main`**, para
 que `:latest` no contenga código sin liberar. Para lanzarlo manualmente:
 `gh workflow run node-image.yml --ref main` (fuerza con `-f force=true`). Los tags de
 release también incluyen `:node<versión>`, y el `Dockerfile` acepta

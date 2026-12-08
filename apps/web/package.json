@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Interfaz web de TolochaRadio",
   "engines": {
-    "node": ">=22"
+    "node": ">=26"
   },
   "scripts": {
     "dev": "vite",

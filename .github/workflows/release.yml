@@ -90,10 +90,10 @@ jobs:
         id: node
         run: |
           NODE="$(curl -fsSL https://nodejs.org/dist/index.json \
-            | jq -r '[.[] | select(.version | startswith("v22."))][0].version' \
+            | jq -r '[.[] | select(.version | startswith("v26."))][0].version' \
             | sed 's/^v//' || true)"
           if [[ -z "$NODE" || "$NODE" == "null" ]]; then
-            echo "::error::No se pudo obtener la última versión de Node 22.x"
+            echo "::error::No se pudo obtener la última versión de Node 26.x"
             exit 1
           fi
           BASE_DIGEST="$(docker buildx imagetools inspect \

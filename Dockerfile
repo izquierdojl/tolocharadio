@@ -1,8 +1,8 @@
 # syntax=docker/dockerfile:1
 
-# Versión de Node. Por defecto sigue la línea 22 (último parche al construir);
+# Versión de Node. Por defecto sigue la línea 26 (último parche al construir);
 # el workflow de imagen pasa la versión exacta para poder etiquetar la imagen.
-ARG NODE_VERSION=22
+ARG NODE_VERSION=26
 
 # -- deps: instala dependencias de los workspaces ---------------------------
 FROM node:${NODE_VERSION}-alpine AS deps
