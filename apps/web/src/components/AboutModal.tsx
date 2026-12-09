@@ -52,9 +52,9 @@ export function AboutModal({ open, onClose }: AboutModalProps) {
     >
       <div
         ref={dialogRef}
-        className="w-full max-w-sm overflow-hidden rounded-2xl border border-line bg-surface-raised shadow-2xl shadow-black/40"
+        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-sm flex-col overflow-hidden rounded-2xl border border-line bg-surface-raised shadow-2xl shadow-black/40"
       >
-        <div className="flex items-center justify-between border-b border-line px-5 py-4">
+        <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-4">
           <h2 id="about-modal-title" className="text-lg font-semibold text-foreground">
             Acerca de ToloChaRadio
           </h2>
@@ -68,7 +68,7 @@ export function AboutModal({ open, onClose }: AboutModalProps) {
           </button>
         </div>
 
-        <div className="space-y-4 px-5 py-5">
+        <div className="min-h-0 space-y-4 overflow-y-auto px-5 py-5">
           <p className="text-sm text-muted">
             Reproductor de radio web personal con API interna.
           </p>

@@ -19,7 +19,9 @@ import {
   X,
 } from "lucide-react";
 import { fetchPodcastQueueCount, fetchPublicConfig } from "../lib/api.js";
+import { useAboutModalStore } from "../stores/aboutModal.js";
 import { useAuthStore } from "../stores/auth.js";
+import { AboutModal } from "./AboutModal.js";
 import { AboutSection } from "./AboutSection.js";
 import { EpisodeDetailDialog } from "./podcasts/EpisodeDetailDialog.js";
 import { PodcastAutoAdvance } from "./podcasts/PodcastAutoAdvance.js";
@@ -207,7 +209,7 @@ function UserMenu() {
             <ThemeToggle menuItem />
           </div>
           <div role="menuitem">
-            <AboutSection />
+            <AboutSection onOpen={() => setOpen(false)} />
           </div>
           <button
             type="button"
@@ -404,7 +406,7 @@ function Header() {
                 <ThemeToggle menuItem />
               </div>
               <div role="menuitem">
-                <AboutSection />
+                <AboutSection onOpen={() => setMenuOpen(false)} />
               </div>
               {status === "authenticated" ? (
                 <>
@@ -454,6 +456,9 @@ function Header() {
 }
 
 export function AppShell() {
+  const aboutOpen = useAboutModalStore((s) => s.isOpen);
+  const closeAbout = useAboutModalStore((s) => s.close);
+
   return (
     <div className="flex min-h-dvh flex-col bg-surface">
       <PodcastAutoAdvance />
@@ -465,6 +470,7 @@ export function AppShell() {
       <MountainWall />
       <PlayerBar />
       <EpisodeDetailDialog />
+      <AboutModal open={aboutOpen} onClose={closeAbout} />
     </div>
   );
 }
