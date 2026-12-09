@@ -3,7 +3,16 @@ import type { Config } from "../../config/env.js";
 import { badRequest, serviceUnavailable } from "../../errors.js";
 import { Cache } from "../cache.js";
 import { sanitizeText } from "../normalize.js";
+import {
+  estimateUpdateFrequency,
+  latestTimestamp,
+  parseAppleReleaseDate,
+  parsePodcastIndexTimestamp,
+} from "./cadence.js";
+import type { PodcastUpdateFrequency } from "./cadence.js";
 import { resolveSafeHttpUrl } from "./feedParser.js";
+
+export type { PodcastUpdateFrequency } from "./cadence.js";
 
 export interface PodcastSearchResult {
   title: string;
@@ -12,6 +21,9 @@ export interface PodcastSearchResult {
   imageUrl: string | null;
   categories: string[];
   description: string | null;
+  latestEpisodeAt: number | null;
+  episodeCount: number | null;
+  estimatedFrequency: PodcastUpdateFrequency | null;
 }
 
 const DISCOVERY_TIMEOUT_MS = 8_000;
@@ -22,6 +34,7 @@ const TOP_FEED_SIZES = [25, 50, 100];
 const COUNTRY_RE = /^[a-z]{2}$/;
 const GENRE_RE = /^\d{1,6}$/;
 const LOOKUP_CHUNK = 50;
+const EPISODE_SAMPLE_SIZE = 4;
 
 export class PodcastDiscoveryService {
   private readonly cache: Cache<PodcastSearchResult[]>;
@@ -153,32 +166,92 @@ export class PodcastDiscoveryService {
 
   /** Resuelve ids de Apple a resultados con `feedUrl`, conservando el orden del ranking. */
   private async lookupPodcasts(ids: string[]): Promise<PodcastSearchResult[]> {
-    const byId = new Map<string, PodcastSearchResult>();
-    for (let i = 0; i < ids.length; i += LOOKUP_CHUNK) {
-      const chunk = ids.slice(i, i + LOOKUP_CHUNK);
-      const url = new URL("https://itunes.apple.com/lookup");
-      url.searchParams.set("id", chunk.join(","));
-      url.searchParams.set("entity", "podcast");
-      const body = (await this.fetchJson(url.toString())) as {
-        results?: Array<Record<string, unknown>>;
-      };
-      for (const item of body.results ?? []) {
-        const mapped = mapItunesItem(item);
-        const rawId = item.collectionId ?? item.trackId;
-        const id = typeof rawId === "number" || typeof rawId === "string" ? String(rawId) : "";
-        if (mapped && id) byId.set(id, mapped);
-      }
-    }
+    const { podcastsById, episodeDatesById } = await this.fetchLookupActivity(ids);
 
     const out: PodcastSearchResult[] = [];
     const seen = new Set<string>();
     for (const id of ids) {
-      const item = byId.get(id);
+      const item = podcastsById.get(id);
       if (!item || seen.has(item.feedUrl)) continue;
       seen.add(item.feedUrl);
-      out.push(item);
+      const dates = episodeDatesById.get(id) ?? [];
+      out.push({
+        ...item,
+        latestEpisodeAt: latestTimestamp(item.latestEpisodeAt, ...dates),
+        estimatedFrequency: estimateUpdateFrequency(dates),
+      });
     }
     return out;
+  }
+
+  /**
+   * Lookup de Apple con `entity=podcastEpisode`: obtiene en la misma llamada los
+   * metadatos de cada podcast y las fechas de sus episodios recientes.
+   */
+  private async fetchLookupActivity(ids: string[]): Promise<{
+    podcastsById: Map<string, PodcastSearchResult>;
+    episodeDatesById: Map<string, number[]>;
+  }> {
+    const podcastsById = new Map<string, PodcastSearchResult>();
+    const episodeDatesById = new Map<string, number[]>();
+
+    for (let i = 0; i < ids.length; i += LOOKUP_CHUNK) {
+      const chunk = ids.slice(i, i + LOOKUP_CHUNK);
+      const url = new URL("https://itunes.apple.com/lookup");
+      url.searchParams.set("id", chunk.join(","));
+      url.searchParams.set("entity", "podcastEpisode");
+      url.searchParams.set("limit", String(EPISODE_SAMPLE_SIZE));
+      const body = (await this.fetchJson(url.toString())) as {
+        results?: Array<Record<string, unknown>>;
+      };
+
+      for (const item of body.results ?? []) {
+        const id = itunesCollectionId(item);
+        if (!id) continue;
+        if (item.wrapperType === "podcastEpisode") {
+          const date = parseAppleReleaseDate(item.releaseDate);
+          if (date === null) continue;
+          const dates = episodeDatesById.get(id) ?? [];
+          dates.push(date);
+          episodeDatesById.set(id, dates);
+          continue;
+        }
+        if (!podcastsById.has(id)) {
+          const mapped = mapItunesItem(item);
+          if (mapped) podcastsById.set(id, mapped);
+        }
+      }
+    }
+
+    return { podcastsById, episodeDatesById };
+  }
+
+  /** Mejora best-effort los resultados de busqueda con la actividad de Apple. */
+  private async enrichItunesResults(
+    results: PodcastSearchResult[],
+    collectionIdsByFeedUrl: Map<string, string>,
+  ): Promise<void> {
+    const ids = [...new Set(collectionIdsByFeedUrl.values())];
+    if (ids.length === 0) return;
+
+    try {
+      const { podcastsById, episodeDatesById } = await this.fetchLookupActivity(ids);
+      for (const result of results) {
+        const id = collectionIdsByFeedUrl.get(result.feedUrl);
+        if (!id) continue;
+        const podcast = podcastsById.get(id);
+        const dates = episodeDatesById.get(id) ?? [];
+        result.latestEpisodeAt = latestTimestamp(
+          result.latestEpisodeAt,
+          podcast?.latestEpisodeAt,
+          ...dates,
+        );
+        result.episodeCount = podcast?.episodeCount ?? result.episodeCount;
+        result.estimatedFrequency = estimateUpdateFrequency(dates);
+      }
+    } catch {
+      // El enriquecimiento es best-effort: la busqueda sigue con los datos del directorio.
+    }
   }
 
   async search(rawQuery: string, limit = 20): Promise<PodcastSearchResult[]> {
@@ -200,13 +273,27 @@ export class PodcastDiscoveryService {
     const results =
       provider === "podcastindex"
         ? await this.searchPodcastIndex(query, safeLimit)
-        : await this.searchItunes(query, safeLimit);
+        : await this.searchItunesAndEnrich(query, safeLimit);
 
     this.cache.set(cacheKey, results);
     return results;
   }
 
-  private async searchItunes(query: string, limit: number): Promise<PodcastSearchResult[]> {
+  private async searchItunesAndEnrich(
+    query: string,
+    limit: number,
+  ): Promise<PodcastSearchResult[]> {
+    const collectionIdsByFeedUrl = new Map<string, string>();
+    const results = await this.searchItunes(query, limit, collectionIdsByFeedUrl);
+    await this.enrichItunesResults(results, collectionIdsByFeedUrl);
+    return results;
+  }
+
+  private async searchItunes(
+    query: string,
+    limit: number,
+    collectionIdsByFeedUrl: Map<string, string>,
+  ): Promise<PodcastSearchResult[]> {
     const url = new URL("https://itunes.apple.com/search");
     url.searchParams.set("media", "podcast");
     url.searchParams.set("entity", "podcast");
@@ -245,6 +332,8 @@ export class PodcastDiscoveryService {
       if (!mapped || seen.has(mapped.feedUrl)) continue;
       seen.add(mapped.feedUrl);
       out.push(mapped);
+      const id = itunesCollectionId(item);
+      if (id) collectionIdsByFeedUrl.set(mapped.feedUrl, id);
     }
 
     return out;
@@ -325,6 +414,11 @@ export class PodcastDiscoveryService {
         imageUrl,
         categories,
         description,
+        latestEpisodeAt: parsePodcastIndexTimestamp(
+          item.newestItemPubdate ?? item.newestItemPublishTime,
+        ),
+        episodeCount: parseEpisodeCount(item.episodeCount),
+        estimatedFrequency: null,
       });
     }
 
@@ -347,7 +441,28 @@ function mapItunesItem(item: Record<string, unknown>): PodcastSearchResult | nul
     .filter((g) => g.length > 0 && g.toLowerCase() !== "podcasts")
     .slice(0, 6);
 
-  return { title, author, feedUrl, imageUrl, categories, description: null };
+  return {
+    title,
+    author,
+    feedUrl,
+    imageUrl,
+    categories,
+    description: null,
+    latestEpisodeAt: parseAppleReleaseDate(item.releaseDate),
+    episodeCount: parseEpisodeCount(item.trackCount),
+    estimatedFrequency: null,
+  };
+}
+
+/** Id de coleccion de Apple, compartido por el podcast y sus episodios. */
+function itunesCollectionId(item: Record<string, unknown>): string {
+  const raw = item.collectionId ?? item.trackId;
+  return typeof raw === "number" || typeof raw === "string" ? String(raw) : "";
+}
+
+function parseEpisodeCount(raw: unknown): number | null {
+  if (typeof raw !== "number" || !Number.isFinite(raw) || raw < 0) return null;
+  return Math.trunc(raw);
 }
 
 /** Extrae `id.attributes["im:id"]` de una entrada del feed antiguo, si es un id numerico. */

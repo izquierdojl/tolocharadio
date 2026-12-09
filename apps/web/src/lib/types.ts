@@ -152,6 +152,15 @@ export interface PodcastEpisode {
   isFavorite?: boolean;
 }
 
+export type PodcastUpdateFrequency =
+  | "daily"
+  | "several-per-week"
+  | "weekly"
+  | "biweekly"
+  | "monthly"
+  | "quarterly"
+  | "sporadic";
+
 export interface PodcastSearchResult {
   title: string;
   author: string | null;
@@ -159,6 +168,9 @@ export interface PodcastSearchResult {
   imageUrl: string | null;
   categories: string[];
   description: string | null;
+  latestEpisodeAt: number | null;
+  episodeCount: number | null;
+  estimatedFrequency: PodcastUpdateFrequency | null;
 }
 
 export interface PodcastEpisodePage {

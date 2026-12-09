@@ -253,7 +253,14 @@ const podcastEpisodeSchema = {
 
 const podcastSearchResultSchema = {
   type: "object",
-  required: ["title", "feedUrl", "categories"],
+  required: [
+    "title",
+    "feedUrl",
+    "categories",
+    "latestEpisodeAt",
+    "episodeCount",
+    "estimatedFrequency",
+  ],
   properties: {
     title: { type: "string" },
     author: { type: ["string", "null"] },
@@ -261,6 +268,25 @@ const podcastSearchResultSchema = {
     imageUrl: { type: ["string", "null"] },
     categories: { type: "array", items: { type: "string" } },
     description: { type: ["string", "null"] },
+    latestEpisodeAt: {
+      type: ["integer", "null"],
+      description: "Fecha del ultimo episodio en milisegundos desde epoch",
+    },
+    episodeCount: { type: ["integer", "null"] },
+    estimatedFrequency: {
+      type: ["string", "null"],
+      enum: [
+        "daily",
+        "several-per-week",
+        "weekly",
+        "biweekly",
+        "monthly",
+        "quarterly",
+        "sporadic",
+        null,
+      ],
+      description: "Cadencia estimada de publicacion; null si no hay datos suficientes",
+    },
   },
 } as const;
 

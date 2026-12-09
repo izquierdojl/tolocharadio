@@ -10,6 +10,9 @@ const item = (n: number): PodcastSearchResult => ({
   imageUrl: null,
   categories: ["Comedia"],
   description: null,
+  latestEpisodeAt: Date.UTC(2026, 10, 18),
+  episodeCount: 32,
+  estimatedFrequency: "weekly",
 });
 
 const base = {
@@ -33,6 +36,9 @@ describe("TopPodcastsSection", () => {
     expect(html).toContain("Programa 1");
     expect(html).toContain("Programa 2");
     expect(html).toContain("Suscribirse");
+    expect(html).toContain("Últ. episodio 18 nov 2026");
+    expect(html).toContain("32 episodios");
+    expect(html).toContain("~semanal");
     expect(html).toMatch(/<option value="es" selected="">España<\/option>/);
     expect(html).toContain("Todas las categorías");
   });

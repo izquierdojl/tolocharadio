@@ -47,18 +47,66 @@ function appleMock(opts: { legacyFails?: boolean; newFails?: boolean } = {}) {
         results: [
           {
             collectionId: 10,
+            wrapperType: "track",
+            kind: "podcast",
             collectionName: "Primero",
             artistName: "Autor 1",
             feedUrl: "https://uno.example.org/rss.xml",
             artworkUrl600: "https://uno.example.org/a.jpg",
             genres: ["Podcasts", "Comedia"],
+            releaseDate: "2026-01-22T00:00:00Z",
+            trackCount: 32,
           },
-          { collectionId: 20, collectionName: "Sin feed" },
+          { collectionId: 20, wrapperType: "track", kind: "podcast", collectionName: "Sin feed" },
           {
             collectionId: 30,
+            wrapperType: "track",
+            kind: "podcast",
             collectionName: "Tercero",
             feedUrl: "https://tres.example.org/rss.xml",
             genres: ["Deportes"],
+            releaseDate: "2026-02-04T00:00:00Z",
+            trackCount: 10,
+          },
+          {
+            wrapperType: "podcastEpisode",
+            collectionId: 10,
+            releaseDate: "2026-01-01T00:00:00Z",
+          },
+          {
+            wrapperType: "podcastEpisode",
+            collectionId: 10,
+            releaseDate: "2026-01-08T00:00:00Z",
+          },
+          {
+            wrapperType: "podcastEpisode",
+            collectionId: 10,
+            releaseDate: "2026-01-15T00:00:00Z",
+          },
+          {
+            wrapperType: "podcastEpisode",
+            collectionId: 10,
+            releaseDate: "2026-01-22T00:00:00Z",
+          },
+          {
+            wrapperType: "podcastEpisode",
+            collectionId: 30,
+            releaseDate: "2026-02-01T00:00:00Z",
+          },
+          {
+            wrapperType: "podcastEpisode",
+            collectionId: 30,
+            releaseDate: "2026-02-02T00:00:00Z",
+          },
+          {
+            wrapperType: "podcastEpisode",
+            collectionId: 30,
+            releaseDate: "2026-02-03T00:00:00Z",
+          },
+          {
+            wrapperType: "podcastEpisode",
+            collectionId: 30,
+            releaseDate: "2026-02-04T00:00:00Z",
           },
         ],
       });
@@ -89,12 +137,23 @@ describe("GET /podcasts/top", () => {
         .set("Authorization", `Bearer ${token}`)
         .expect(200);
       expect(res.body.items.map((i: { title: string }) => i.title)).toEqual(["Tercero", "Primero"]);
+      expect(res.body.items[0]).toMatchObject({
+        latestEpisodeAt: Date.parse("2026-02-04T00:00:00Z"),
+        episodeCount: 10,
+        estimatedFrequency: "daily",
+      });
       expect(res.body.items[1]).toMatchObject({
         feedUrl: "https://uno.example.org/rss.xml",
         categories: ["Comedia"],
+        latestEpisodeAt: Date.parse("2026-01-22T00:00:00Z"),
+        episodeCount: 32,
+        estimatedFrequency: "weekly",
       });
       const urls = fetchMock.mock.calls.map((c) => String(c[0]));
       expect(urls[0]).toContain(`${NEW_FEED_URL}50/podcasts.json`);
+      const lookup = new URL(urls[1]!);
+      expect(lookup.searchParams.get("entity")).toBe("podcastEpisode");
+      expect(lookup.searchParams.get("limit")).toBe("4");
     });
   });
 
