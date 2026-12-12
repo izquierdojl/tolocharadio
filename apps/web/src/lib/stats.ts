@@ -104,15 +104,24 @@ export const WEEKDAY_SHORT = ["L", "M", "X", "J", "V", "S", "D"] as const;
 export const CHART_COLORS = [
   "#c0883e",
   "#5f8f73",
-  "#b4c47e",
-  "#d3a568",
-  "#8cb29a",
+  "#7a9a3d",
+  "#b5772e",
+  "#63906f",
   "#a67430",
-  "#3c6a4d",
-  "#e2c091",
-  "#cfdaa2",
-  "#6b4a1d",
+  "#45755a",
+  "#b98a4f",
+  "#758f3e",
+  "#8a5f26",
 ] as const;
+
+/** Estilo compartido de los tooltips de Recharts, ligado a los tokens del tema. */
+export const TOOLTIP_STYLE = {
+  backgroundColor: "var(--surface-raised)",
+  border: "1px solid var(--line)",
+  borderRadius: 12,
+  color: "var(--foreground)",
+  fontSize: 13,
+};
 
 export function formatDurationMs(ms: number): string {
   const totalMin = Math.max(0, Math.round(ms / 60000));

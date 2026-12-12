@@ -1,8 +1,10 @@
-import { CheckCircle2, History as HistoryIcon } from "lucide-react";
+import { AlertTriangle, Check, History as HistoryIcon } from "lucide-react";
 import { usePodcastStatsRecent } from "../../hooks/usePodcastStats.js";
 import { formatDurationMs, type PodcastStatsRecent } from "../../lib/stats.js";
 import { formatAbsoluteDate, timeAgo } from "../../lib/time.js";
 import { EmptyState } from "../EmptyState.js";
+import { RowSkeleton } from "../Skeleton.js";
+import { btnRetry, progressBar, progressTrack } from "../uiClasses.js";
 import { PodcastCover } from "./PodcastCover.js";
 
 export function RecentEpisodesList({ items }: { items: PodcastStatsRecent[] }) {
@@ -18,32 +20,47 @@ export function RecentEpisodesList({ items }: { items: PodcastStatsRecent[] }) {
           <PodcastCover src={item.imageUrl} className="size-10 shrink-0 rounded-lg border border-line" />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex items-baseline justify-between gap-2">
-              <span className="truncate text-sm font-medium text-foreground">{item.episodeTitle}</span>
+              <span className="truncate text-sm font-medium text-foreground" title={item.episodeTitle}>{item.episodeTitle}</span>
               <span className="shrink-0 text-xs text-muted">{formatDurationMs(item.listenedMs)}</span>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <span className="truncate text-xs text-faint">{item.podcastTitle}</span>
+              <span className="truncate text-xs text-faint" title={item.podcastTitle}>{item.podcastTitle}</span>
               <span title={formatAbsoluteDate(item.startedAt)} className="shrink-0 text-xs text-faint">
                 {timeAgo(item.startedAt)}
               </span>
             </div>
-            <div
-              className="h-1 overflow-hidden rounded-full bg-surface-soft"
-              role="progressbar"
-              aria-valuenow={Math.round((item.listenedMs / maxMs) * 100)}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-label={`${item.episodeTitle}: ${formatDurationMs(item.listenedMs)}`}
-            >
+            {item.durationSec && item.durationSec > 0 ? (
               <div
-                className="h-full rounded-full bg-pine-400"
-                style={{ width: `${Math.max(4, (item.listenedMs / maxMs) * 100)}%` }}
-              />
-            </div>
+                className={progressTrack}
+                role="progressbar"
+                aria-valuenow={Math.min(
+                  100,
+                  Math.round((item.listenedMs / (item.durationSec * 1000)) * 100),
+                )}
+                aria-valuemin={0}
+                aria-valuemax={100}
+                aria-label={`${item.episodeTitle}: ${formatDurationMs(item.listenedMs)}`}
+              >
+                <div
+                  className={progressBar}
+                  style={{
+                    width: `${Math.min(100, (item.listenedMs / (item.durationSec * 1000)) * 100)}%`,
+                  }}
+                />
+              </div>
+            ) : (
+              <div className={progressTrack} aria-hidden="true">
+                <div
+                  className={progressBar}
+                  style={{ width: `${Math.max(4, (item.listenedMs / maxMs) * 100)}%` }}
+                />
+              </div>
+            )}
           </div>
           {item.completed ? (
-            <span className="shrink-0 text-pine-300" title="Completado">
-              <CheckCircle2 className="size-4" />
+            <span className="inline-flex shrink-0 items-center gap-1 text-xs text-success-text">
+              <Check className="size-4" />
+              Completado
             </span>
           ) : null}
         </li>
@@ -67,18 +84,27 @@ export function RecentEpisodes() {
       </div>
 
       {isLoading ? (
-        <p className="py-8 text-center text-sm text-faint">Cargando…</p>
-      ) : isError ? (
-        <div className="flex flex-col items-center gap-2 py-6 text-center">
-          <p className="text-sm text-rose-400">No se pudieron cargar las escuchas recientes.</p>
-          <button
-            type="button"
-            onClick={() => void refetch()}
-            className="rounded-lg border border-line-strong px-3 py-1.5 text-sm text-foreground transition hover:border-pine-500 hover:bg-surface-soft"
-          >
-            Reintentar
-          </button>
+        <div role="status">
+          <span className="sr-only">Cargando…</span>
+          <div className="flex flex-col gap-2" aria-hidden="true">
+            <RowSkeleton />
+            <RowSkeleton />
+            <RowSkeleton />
+          </div>
         </div>
+      ) : isError ? (
+        <EmptyState
+          variant="error"
+          compact
+          icon={<AlertTriangle className="size-6" />}
+          title="No se pudieron cargar las escuchas recientes"
+          description="Inténtalo de nuevo en unos segundos."
+          action={
+            <button type="button" onClick={() => void refetch()} className={btnRetry}>
+              Reintentar
+            </button>
+          }
+        />
       ) : items.length === 0 ? (
         <EmptyState
           icon={<HistoryIcon className="size-7" />}

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { fetchPublicConfig } from "../lib/api.js";
+import { btnPrimary, inputClass } from "../components/uiClasses.js";
 import { defaultEntryPath } from "../lib/defaultView.js";
 import { useAuthStore } from "../stores/auth.js";
 
@@ -41,9 +42,6 @@ function useRegistrationEnabled(): boolean {
   });
   return data?.registrationEnabled ?? true;
 }
-
-const inputClass =
-  "w-full rounded-lg border border-line-strong bg-surface px-3 py-2.5 text-sm text-foreground placeholder:text-faint focus:border-pine-500 focus:outline-none";
 
 export function Login() {
   const login = useAuthStore((s) => s.login);
@@ -84,11 +82,7 @@ export function Login() {
             Contraseña
             <input name="password" type="password" required autoComplete="current-password" className={inputClass} placeholder="••••••••" />
           </label>
-          <button
-            type="submit"
-            disabled={loading}
-            className="flex items-center justify-center gap-2 rounded-lg bg-ochre-500 px-4 py-2.5 text-sm font-semibold text-pine-950 transition hover:bg-ochre-400 disabled:opacity-60"
-          >
+          <button type="submit" disabled={loading} className={btnPrimary}>
             {loading && <Loader2 className="size-4 animate-spin" />}
             Entrar
           </button>
@@ -102,11 +96,11 @@ export function Login() {
 function RegisterHint() {
   const registrationEnabled = useRegistrationEnabled();
   return (
-    <p className="mt-4 text-center text-sm text-muted">
+    <p className="mt-4 text-center text-sm text-muted" role={registrationEnabled ? undefined : "alert"}>
       {registrationEnabled ? (
         <>
           ¿No tienes cuenta?{" "}
-          <Link to="/registro" className="font-medium text-ochre-300 hover:underline">
+          <Link to="/registro" className="font-medium text-brand hover:underline">
             Regístrate
           </Link>
         </>

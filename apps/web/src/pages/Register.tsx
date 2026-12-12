@@ -4,11 +4,9 @@ import { useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { fetchPublicConfig } from "../lib/api.js";
+import { btnPrimary, inputClass } from "../components/uiClasses.js";
 import { defaultEntryPath } from "../lib/defaultView.js";
 import { useAuthStore } from "../stores/auth.js";
-
-const inputClass =
-  "w-full rounded-lg border border-line-strong bg-surface px-3 py-2.5 text-sm text-foreground placeholder:text-faint focus:border-pine-500 focus:outline-none";
 
 export function Register() {
   const register = useAuthStore((s) => s.register);
@@ -54,7 +52,7 @@ export function Register() {
         </p>
 
         {disabled && (
-          <div className="mt-4 flex items-start gap-2 rounded-xl border border-ochre-700/50 bg-ochre-900/30 p-3 text-sm text-ochre-200">
+          <div role="alert" className="mt-4 flex items-start gap-2 rounded-xl border border-danger-text/50 bg-danger/10 p-3 text-sm text-danger-text">
             <AlertCircle className="mt-0.5 size-4 shrink-0" />
             <span>
               El registro está deshabilitado por el administrador. Contacta con él o inicia sesión si ya tienes
@@ -99,11 +97,7 @@ export function Register() {
               placeholder="Mínimo 8 caracteres"
             />
           </label>
-          <button
-            type="submit"
-            disabled={loading || disabled}
-            className="flex items-center justify-center gap-2 rounded-lg bg-ochre-500 px-4 py-2.5 text-sm font-semibold text-pine-950 transition hover:bg-ochre-400 disabled:opacity-60"
-          >
+          <button type="submit" disabled={loading || disabled} className={btnPrimary}>
             {loading && <Loader2 className="size-4 animate-spin" />}
             Crear cuenta
           </button>
@@ -111,7 +105,7 @@ export function Register() {
 
         <p className="mt-4 text-center text-sm text-muted">
           ¿Ya tienes cuenta?{" "}
-          <Link to="/login" className="font-medium text-ochre-300 hover:underline">
+          <Link to="/login" className="font-medium text-brand hover:underline">
             Inicia sesión
           </Link>
         </p>

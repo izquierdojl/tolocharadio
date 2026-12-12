@@ -2,6 +2,7 @@ import { Link } from "react-router-dom";
 import { Podcast as PodcastIcon, Rss } from "lucide-react";
 import type { PodcastSummary } from "../../lib/types.js";
 import { PodcastCover } from "./PodcastCover.js";
+import { badge } from "../uiClasses.js";
 
 interface PodcastListItemProps {
   podcast: PodcastSummary;
@@ -10,7 +11,7 @@ interface PodcastListItemProps {
 
 export function PodcastListItem({ podcast, action }: PodcastListItemProps) {
   return (
-    <article className="group flex items-center gap-3 rounded-xl border border-line bg-surface-raised p-2.5 transition hover:border-pine-600 hover:bg-surface-soft">
+    <article className="group flex items-center gap-3 rounded-xl border border-line bg-surface-raised p-2.5 transition hover:border-pine-600 hover:bg-surface-soft focus-within:border-pine-600">
       <Link
         to={`/podcasts/${podcast.id}`}
         className="relative block size-12 shrink-0 overflow-hidden rounded-lg bg-pine-800"
@@ -30,12 +31,12 @@ export function PodcastListItem({ podcast, action }: PodcastListItemProps) {
           {podcast.author ?? "Podcast"}
         </p>
         <div className="flex flex-wrap items-center gap-1">
-          <span className="inline-flex items-center gap-1 rounded-full bg-pine-800 px-2 py-0.5 text-[10px] uppercase tracking-wide text-pine-300">
+          <span className={badge}>
             <PodcastIcon className="size-3" />
             {podcast.episodeCount} {podcast.episodeCount === 1 ? "episodio" : "episodios"}
           </span>
           {podcast.isSubscribed ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-ochre-500/15 px-2 py-0.5 text-[10px] uppercase tracking-wide text-ochre-300">
+            <span className="inline-flex items-center gap-1 rounded-full bg-ochre-500/15 px-2 py-0.5 text-[10px] uppercase tracking-wide text-brand">
               <Rss className="size-3" />
               Suscrito
             </span>

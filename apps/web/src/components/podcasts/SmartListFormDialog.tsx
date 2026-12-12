@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { fetchPodcastSubscriptions, previewPodcastListRules } from "../../lib/api.js";
 import {
@@ -11,6 +11,8 @@ import {
 } from "../../lib/smartLists.js";
 import type { SmartListRules, SmartListSort, SmartListStatus } from "../../lib/types.js";
 import { PodcastMultiSelect } from "./PodcastMultiSelect.js";
+import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap.js";
+import { btnPrimary, btnSecondary, inputClass } from "../uiClasses.js";
 
 interface SmartListFormDialogProps {
   title: string;
@@ -60,7 +62,7 @@ export function SmartListFormDialog({
   onCancel,
 }: SmartListFormDialogProps) {
   const titleId = useId();
-  const nameRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLFormElement>(null);
   const [name, setName] = useState(initialName);
   const [description, setDescription] = useState(initialDescription ?? "");
   const [form, setForm] = useState<SmartListFormState>(() => formStateFromRules(initialRules));
@@ -85,17 +87,10 @@ export function SmartListFormDialog({
     : null;
   const blocker = smartListSaveBlocker(built, previewError);
 
-  useEffect(() => {
-    nameRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key === "Escape" && !pending) onCancel();
-    }
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [pending, onCancel]);
+  useDialogFocusTrap(panelRef, true, onCancel, {
+    initialSelector: "input, textarea, select",
+    canEscape: () => !pending,
+  });
 
   const patch = (changes: Partial<SmartListFormState>): void =>
     setForm((current) => ({ ...current, ...changes }));
@@ -109,8 +104,6 @@ export function SmartListFormDialog({
     onSubmit({ name: name.trim(), description: description.trim() || null, rules: built.rules });
   };
 
-  const fieldClass =
-    "w-full rounded-lg border border-line-strong bg-surface-soft px-3 py-2 text-sm text-foreground focus:border-pine-500 focus:outline-none";
   const labelClass = "flex flex-col gap-1 text-sm text-muted";
 
   return (
@@ -124,6 +117,7 @@ export function SmartListFormDialog({
       }}
     >
       <form
+        ref={panelRef}
         onSubmit={handleSubmit}
         className="dialog-pop-enter flex max-h-[92vh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-surface-raised p-5 shadow-2xl shadow-black/40"
       >
@@ -135,14 +129,14 @@ export function SmartListFormDialog({
           <button
             type="button"
             onClick={() => applyPreset("novedades")}
-            className="rounded-lg border border-line-strong px-3 py-1.5 text-sm text-foreground transition hover:border-pine-500"
+            className={btnSecondary}
           >
             Novedades de la semana
           </button>
           <button
             type="button"
             onClick={() => applyPreset("sin-escuchar")}
-            className="rounded-lg border border-line-strong px-3 py-1.5 text-sm text-foreground transition hover:border-pine-500"
+            className={btnSecondary}
           >
             Sin escuchar
           </button>
@@ -151,12 +145,11 @@ export function SmartListFormDialog({
         <label className={labelClass}>
           Nombre
           <input
-            ref={nameRef}
             value={name}
             onChange={(event) => setName(event.target.value)}
             maxLength={100}
             required
-            className={fieldClass}
+            className={inputClass}
           />
         </label>
         <label className={labelClass}>
@@ -166,7 +159,7 @@ export function SmartListFormDialog({
             onChange={(event) => setDescription(event.target.value)}
             maxLength={500}
             rows={2}
-            className={fieldClass}
+            className={inputClass}
           />
         </label>
 
@@ -187,7 +180,7 @@ export function SmartListFormDialog({
             onChange={(podcastIds) => patch({ podcastIds })}
           />
           {subscriptionsQuery.isLoading ? (
-            <p className="text-xs text-faint">Cargando tus suscripciones…</p>
+            <p className="text-xs text-faint" role="status">Cargando tus suscripciones…</p>
           ) : subscriptionsQuery.isError ? (
             <p className="text-xs text-faint">No se pudieron cargar las suscripciones.</p>
           ) : subscriptions.length === 0 && form.podcastIds.length === 0 ? (
@@ -207,7 +200,7 @@ export function SmartListFormDialog({
               value={form.categories}
               onChange={(event) => patch({ categories: event.target.value })}
               placeholder="Historia, Ciencia"
-              className={fieldClass}
+              className={inputClass}
             />
           </label>
           <label className={labelClass}>
@@ -217,7 +210,7 @@ export function SmartListFormDialog({
               onChange={(event) => patch({ q: event.target.value })}
               maxLength={200}
               placeholder="camión"
-              className={fieldClass}
+              className={inputClass}
             />
           </label>
           <label className={labelClass}>
@@ -228,7 +221,7 @@ export function SmartListFormDialog({
               max={365}
               value={form.publishedWithinDays}
               onChange={(event) => patch({ publishedWithinDays: event.target.value })}
-              className={fieldClass}
+              className={inputClass}
             />
           </label>
           <label className={labelClass}>
@@ -236,7 +229,7 @@ export function SmartListFormDialog({
             <select
               value={form.status}
               onChange={(event) => patch({ status: event.target.value as SmartListStatus })}
-              className={fieldClass}
+              className={inputClass}
             >
               {STATUS_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -254,7 +247,7 @@ export function SmartListFormDialog({
               onChange={(event) =>
                 patch({ minDurationSec: minutesToSecondsInput(event.target.value) })
               }
-              className={fieldClass}
+              className={inputClass}
             />
           </label>
           <label className={labelClass}>
@@ -266,7 +259,7 @@ export function SmartListFormDialog({
               onChange={(event) =>
                 patch({ maxDurationSec: minutesToSecondsInput(event.target.value) })
               }
-              className={fieldClass}
+              className={inputClass}
             />
           </label>
           <label className={labelClass}>
@@ -276,7 +269,7 @@ export function SmartListFormDialog({
               min={1}
               value={form.seasonNumber}
               onChange={(event) => patch({ seasonNumber: event.target.value })}
-              className={fieldClass}
+              className={inputClass}
             />
           </label>
           <label className={labelClass}>
@@ -284,7 +277,7 @@ export function SmartListFormDialog({
             <select
               value={form.sort}
               onChange={(event) => patch({ sort: event.target.value as SmartListSort })}
-              className={fieldClass}
+              className={inputClass}
             >
               {SORT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -301,7 +294,7 @@ export function SmartListFormDialog({
               max={200}
               value={form.limit}
               onChange={(event) => patch({ limit: event.target.value })}
-              className={fieldClass}
+              className={inputClass}
             />
           </label>
         </div>
@@ -318,11 +311,11 @@ export function SmartListFormDialog({
         <section aria-label="Vista previa" className="rounded-lg border border-line bg-surface-soft p-3">
           <h3 className="text-sm font-medium text-foreground">Vista previa</h3>
           {built.error ? (
-            <p className="mt-1 text-sm text-rose-400">{built.error}</p>
+            <p className="mt-1 text-sm text-danger-text">{built.error}</p>
           ) : previewQuery.isLoading || previewQuery.isFetching ? (
             <p className="mt-1 text-sm text-faint">Calculando…</p>
           ) : previewError ? (
-            <p className="mt-1 text-sm text-rose-400">{previewError}</p>
+            <p className="mt-1 text-sm text-danger-text">{previewError}</p>
           ) : previewQuery.data ? (
             <>
               <p className="mt-1 text-sm text-muted">
@@ -337,7 +330,7 @@ export function SmartListFormDialog({
               {previewQuery.data.items.length > 0 ? (
                 <ul className="mt-2 list-disc pl-5 text-sm text-muted">
                   {previewQuery.data.items.slice(0, 5).map((episode) => (
-                    <li key={episode.id} className="truncate">
+                    <li key={episode.id} className="truncate" title={episode.title}>
                       {episode.title}
                     </li>
                   ))}
@@ -351,21 +344,21 @@ export function SmartListFormDialog({
           ) : null}
         </section>
 
-        {blocker ? <p className="text-sm text-rose-400">{blocker}</p> : null}
+        {blocker ? <p className="text-sm text-danger-text">{blocker}</p> : null}
 
-        <div className="mt-2 flex justify-end gap-2">
+        <div className="sticky bottom-0 mt-2 flex justify-end gap-2 bg-surface-raised pb-1 pt-2">
           <button
             type="button"
             onClick={onCancel}
             disabled={pending}
-            className="rounded-lg border border-line-strong px-3 py-1.5 text-sm text-foreground transition-all duration-150 active:scale-95 hover:border-pine-500 hover:bg-surface-soft disabled:opacity-50"
+            className={btnSecondary}
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={pending || !name.trim() || blocker !== null}
-            className="rounded-lg bg-pine-600 px-3 py-1.5 text-sm font-medium text-white transition-all duration-150 active:scale-95 hover:bg-pine-500 disabled:opacity-50"
+            className={btnPrimary}
           >
             {pending ? "Procesando…" : submitLabel}
           </button>

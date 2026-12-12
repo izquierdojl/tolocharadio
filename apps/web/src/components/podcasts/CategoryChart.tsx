@@ -30,7 +30,7 @@ export function CategoryChartList({ items }: { items: PodcastStatsCategory[] }) 
             style={{ backgroundColor: CHART_COLORS[index % CHART_COLORS.length] }}
             aria-hidden="true"
           />
-          <span className="min-w-0 flex-1 truncate text-foreground">{item.category}</span>
+          <span className="min-w-0 flex-1 truncate text-foreground" title={item.category}>{item.category}</span>
           <span className="shrink-0 text-xs text-muted">{formatDurationMs(item.totalMs)}</span>
         </li>
       ))}

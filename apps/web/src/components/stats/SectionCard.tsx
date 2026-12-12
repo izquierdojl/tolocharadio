@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
-import { BarChart3 } from "lucide-react";
+import { BarChart3, TriangleAlert } from "lucide-react";
 import { EmptyState } from "../EmptyState.js";
+import { Skeleton } from "../Skeleton.js";
+import { btnRetry } from "../uiClasses.js";
 
 interface SectionCardProps {
   title: string;
@@ -10,6 +12,8 @@ interface SectionCardProps {
   isEmpty: boolean;
   emptyTitle: string;
   emptyDescription: string;
+  errorTitle?: string;
+  errorDescription?: string;
   onRetry: () => void;
   children: ReactNode;
 }
@@ -22,6 +26,8 @@ export function SectionCard({
   isEmpty,
   emptyTitle,
   emptyDescription,
+  errorTitle = "No se pudieron cargar estos datos",
+  errorDescription = "Hubo un problema al recuperar tus estadísticas. Inténtalo de nuevo.",
   onRetry,
   children,
 }: SectionCardProps) {
@@ -35,24 +41,26 @@ export function SectionCard({
         {description ? <p className="text-sm text-muted">{description}</p> : null}
       </div>
       {isLoading ? (
-        <p className="py-8 text-center text-sm text-faint">Cargando…</p>
+        <div role="status">
+          <span className="sr-only">Cargando…</span>
+          <Skeleton className="h-64 w-full" />
+        </div>
       ) : isError ? (
         <EmptyState
-          icon={<BarChart3 className="size-6" />}
-          title="No se pudieron cargar estos datos"
-          description="Hubo un problema al recuperar tus estadísticas. Inténtalo de nuevo."
+          variant="error"
+          compact
+          icon={<TriangleAlert className="size-6" />}
+          title={errorTitle}
+          description={errorDescription}
           action={
-            <button
-              type="button"
-              onClick={onRetry}
-              className="rounded-lg bg-ochre-500 px-4 py-2 text-sm font-medium text-pine-950 hover:bg-ochre-400"
-            >
+            <button type="button" onClick={onRetry} className={btnRetry}>
               Reintentar
             </button>
           }
         />
       ) : isEmpty ? (
         <EmptyState
+          compact
           icon={<BarChart3 className="size-6" />}
           title={emptyTitle}
           description={emptyDescription}

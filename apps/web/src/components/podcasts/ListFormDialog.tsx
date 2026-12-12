@@ -1,4 +1,6 @@
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent } from "react";
+import { useDialogFocusTrap } from "../../hooks/useDialogFocusTrap.js";
+import { btnPrimary, btnSecondary, inputClass } from "../uiClasses.js";
 
 interface ListFormDialogProps {
   title: string;
@@ -21,30 +23,20 @@ export function ListFormDialog({
   onCancel,
 }: ListFormDialogProps) {
   const titleId = useId();
-  const nameRef = useRef<HTMLInputElement>(null);
+  const panelRef = useRef<HTMLFormElement>(null);
   const [name, setName] = useState(initialName);
   const [description, setDescription] = useState(initialDescription ?? "");
 
-  useEffect(() => {
-    nameRef.current?.focus();
-  }, []);
-
-  useEffect(() => {
-    function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key === "Escape" && !pending) onCancel();
-    }
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [pending, onCancel]);
+  useDialogFocusTrap(panelRef, true, onCancel, {
+    initialSelector: "input, textarea, select",
+    canEscape: () => !pending,
+  });
 
   const handleSubmit = (event: FormEvent): void => {
     event.preventDefault();
     if (!name.trim()) return;
     onSubmit({ name: name.trim(), description: description.trim() || null });
   };
-
-  const fieldClass =
-    "w-full rounded-lg border border-line-strong bg-surface-soft px-3 py-2 text-sm text-foreground focus:border-pine-500 focus:outline-none";
 
   return (
     <div
@@ -57,8 +49,9 @@ export function ListFormDialog({
       }}
     >
       <form
+        ref={panelRef}
         onSubmit={handleSubmit}
-        className="dialog-pop-enter flex w-full max-w-sm flex-col gap-3 rounded-2xl border border-line bg-surface-raised p-5 shadow-2xl shadow-black/40"
+        className="dialog-pop-enter flex max-h-[92dvh] w-full max-w-sm flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-surface-raised p-5 shadow-2xl shadow-black/40"
       >
         <h2 id={titleId} className="text-lg font-semibold text-foreground">
           {title}
@@ -66,12 +59,11 @@ export function ListFormDialog({
         <label className="flex flex-col gap-1 text-sm text-muted">
           Nombre
           <input
-            ref={nameRef}
             value={name}
             onChange={(event) => setName(event.target.value)}
             maxLength={100}
             required
-            className={fieldClass}
+            className={inputClass}
           />
         </label>
         <label className="flex flex-col gap-1 text-sm text-muted">
@@ -81,7 +73,7 @@ export function ListFormDialog({
             onChange={(event) => setDescription(event.target.value)}
             maxLength={500}
             rows={3}
-            className={fieldClass}
+            className={inputClass}
           />
         </label>
         <div className="mt-2 flex justify-end gap-2">
@@ -89,14 +81,14 @@ export function ListFormDialog({
             type="button"
             onClick={onCancel}
             disabled={pending}
-            className="rounded-lg border border-line-strong px-3 py-1.5 text-sm text-foreground transition-all duration-150 active:scale-95 hover:border-pine-500 hover:bg-surface-soft disabled:opacity-50"
+            className={btnSecondary}
           >
             Cancelar
           </button>
           <button
             type="submit"
             disabled={pending || !name.trim()}
-            className="rounded-lg bg-pine-600 px-3 py-1.5 text-sm font-medium text-white transition-all duration-150 active:scale-95 hover:bg-pine-500 disabled:opacity-50"
+            className={btnPrimary}
           >
             {pending ? "Procesando…" : submitLabel}
           </button>

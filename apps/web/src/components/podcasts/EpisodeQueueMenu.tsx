@@ -3,6 +3,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ListEnd, ListPlus, ListStart } from "lucide-react";
 import { toast } from "sonner";
 import { addEpisodeToQueue } from "../../lib/api.js";
+import { menuItem, menuPanel } from "../uiClasses.js";
 
 type QueuePosition = "next" | "end";
 
@@ -74,7 +75,7 @@ export function EpisodeQueueMenu({ episodeId, direction = "down" }: EpisodeQueue
         aria-expanded={open}
         aria-label="Opciones para añadir a la cola"
         title="Añadir a la cola"
-        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-muted transition hover:bg-surface-soft hover:text-foreground disabled:opacity-50"
+        className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 py-1 text-xs text-muted transition hover:bg-surface-soft hover:text-foreground disabled:opacity-50"
       >
         <ListPlus className="size-4" />
         <span className="hidden sm:inline">A la cola</span>
@@ -85,16 +86,14 @@ export function EpisodeQueueMenu({ episodeId, direction = "down" }: EpisodeQueue
         <div
           role="menu"
           aria-label="Añadir a la cola"
-          className={`absolute right-0 z-20 w-52 rounded-xl border border-line bg-surface-raised p-1 shadow-xl shadow-black/30 ${
-            direction === "up" ? "bottom-full mb-1" : "top-full mt-1"
-          }`}
+          className={`${menuPanel} w-52 ${direction === "up" ? "bottom-full mb-1" : "top-full mt-1"}`}
         >
           <button
             type="button"
             role="menuitem"
             onClick={() => mutation.mutate("next")}
             disabled={disabled}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition hover:bg-surface-soft disabled:opacity-50"
+            className={`${menuItem} disabled:opacity-50`}
           >
             <ListStart className="size-4 text-muted" />
             A continuación
@@ -104,7 +103,7 @@ export function EpisodeQueueMenu({ episodeId, direction = "down" }: EpisodeQueue
             role="menuitem"
             onClick={() => mutation.mutate("end")}
             disabled={disabled}
-            className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition hover:bg-surface-soft disabled:opacity-50"
+            className={`${menuItem} disabled:opacity-50`}
           >
             <ListEnd className="size-4 text-muted" />
             Al final

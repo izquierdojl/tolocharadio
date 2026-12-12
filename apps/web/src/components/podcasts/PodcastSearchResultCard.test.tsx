@@ -79,7 +79,7 @@ describe("PodcastSearchResultCard", () => {
   it("avisa cuando el último episodio tiene más de un año", () => {
     const html = render({ ...base, latestEpisodeAt: Date.UTC(2024, 0, 1) });
     expect(html).toContain("Sin actividad reciente");
-    expect(html).toContain("text-ochre-300");
+    expect(html).toContain("text-brand");
   });
 
   it("usa singular con un solo episodio", () => {

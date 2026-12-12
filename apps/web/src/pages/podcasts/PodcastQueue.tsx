@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { ArrowLeft, ListMusic, Trash2 } from "lucide-react";
+import { AlertTriangle, ArrowLeft, ListMusic, SearchX, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import {
   ApiError,
@@ -15,6 +15,9 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.js";
 import { QueuePanel } from "../../components/podcasts/QueuePanel.js";
 import { SearchInput } from "../../components/SearchInput.js";
 import { usePodcastSummaries } from "../../components/podcasts/usePodcastSummaries.js";
+import { EmptyState } from "../../components/EmptyState.js";
+import { RowSkeleton } from "../../components/Skeleton.js";
+import { btnRetry } from "../../components/uiClasses.js";
 import { usePlayerStore } from "../../stores/player.js";
 
 export function PodcastQueue() {
@@ -118,7 +121,7 @@ export function PodcastQueue() {
             onClick={() => setConfirmOpen(true)}
             disabled={!queue || clearableCount === 0 || clearMutation.isPending}
             title="Vaciar la cola"
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm text-muted transition hover:border-rose-400/60 hover:bg-rose-500/10 hover:text-rose-300 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-transparent disabled:hover:text-muted"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line px-3 py-1.5 text-sm text-muted transition hover:border-danger-text/60 hover:bg-rose-500/10 hover:text-danger-text disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-line disabled:hover:bg-transparent disabled:hover:text-muted"
           >
             <Trash2 className="size-4" />
             Vaciar cola
@@ -136,15 +139,34 @@ export function PodcastQueue() {
       />
 
       {queueQuery.isLoading ? (
-        <p className="py-10 text-center text-faint">Cargando cola…</p>
+        <div role="status">
+          <span className="sr-only">Cargando cola…</span>
+          <div className="flex flex-col gap-2" aria-hidden="true">
+            <RowSkeleton />
+            <RowSkeleton />
+            <RowSkeleton />
+          </div>
+        </div>
       ) : queueQuery.isError ? (
-        <p className="text-sm text-rose-400">
-          {queueQuery.error instanceof Error ? queueQuery.error.message : "No se pudo cargar la cola"}
-        </p>
+        <EmptyState
+          variant="error"
+          icon={<AlertTriangle className="size-7" />}
+          title="No se pudo cargar la cola"
+          description={
+            queueQuery.error instanceof Error ? queueQuery.error.message : "No se pudo cargar la cola"
+          }
+          action={
+            <button type="button" onClick={() => void queueQuery.refetch()} className={btnRetry}>
+              Reintentar
+            </button>
+          }
+        />
       ) : !queue ? null : noMatches ? (
-        <p className="py-10 text-center text-sm text-muted">
-          No hay episodios en la cola que coincidan con «{term.trim()}».
-        </p>
+        <EmptyState
+          icon={<SearchX className="size-7" />}
+          title="Sin resultados"
+          description={`No hay episodios en la cola que coincidan con «${term.trim()}».`}
+        />
       ) : (
         <QueuePanel
           queue={filteredQueue ?? queue}

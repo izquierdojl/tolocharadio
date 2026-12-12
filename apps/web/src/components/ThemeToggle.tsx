@@ -34,7 +34,7 @@ export function ThemeToggle({ menuItem = false }: ThemeToggleProps) {
       onClick={() => setTheme(next)}
       title={label}
       aria-label={label}
-      className="flex size-8 items-center justify-center rounded-lg text-muted transition-all duration-150 active:scale-95 hover:bg-surface-soft hover:text-foreground"
+      className="flex size-11 items-center justify-center rounded-lg text-muted transition-all duration-150 active:scale-95 hover:bg-surface-soft hover:text-foreground"
     >
       <Icon className="size-4" />
     </button>

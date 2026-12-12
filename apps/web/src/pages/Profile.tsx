@@ -4,13 +4,12 @@ import { type FormEvent, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, fetchPublicConfig } from "../lib/api.js";
 import { ConfirmDialog } from "../components/ConfirmDialog.js";
+import { PageHeader } from "../components/PageHeader.js";
+import { btnPrimary, btnSecondary, inputClass } from "../components/uiClasses.js";
 import { StatsResetSection, type StatsResetTarget } from "../components/StatsResetSection.js";
 import { DEFAULT_VIEW_OPTIONS } from "../lib/defaultView.js";
 import type { User, UserDefaultSection, UserDefaultView } from "../lib/types.js";
 import { useAuthStore } from "../stores/auth.js";
-
-const inputClass =
-  "w-full rounded-lg border border-line-strong bg-surface px-3 py-2.5 text-sm text-foreground placeholder:text-faint focus:border-pine-500 focus:outline-none";
 
 function formatDate(ts: number): string {
   return new Date(ts).toLocaleDateString("es-ES", {
@@ -164,19 +163,20 @@ export function Profile() {
 
   return (
     <section className="mx-auto flex max-w-2xl flex-col gap-5">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">Tu perfil</h1>
-        <p className="text-sm text-muted">
-          Miembro desde {formatDate(user.createdAt)} · <span className="text-soft">{user.email}</span>
-        </p>
-      </div>
+      <PageHeader
+        title="Tu perfil"
+        description={`Miembro desde ${formatDate(user.createdAt)} · ${user.email}`}
+      />
 
       <form
         onSubmit={onSubmitName}
         className="flex flex-col gap-4 rounded-2xl border border-line bg-surface-raised p-5"
       >
-        <h2 className="font-semibold text-foreground">Nombre visible</h2>
+        <label htmlFor="profile-name" className="font-semibold text-foreground">
+          Nombre visible
+        </label>
         <input
+          id="profile-name"
           value={name}
           onChange={(e) => setName(e.target.value)}
           className={inputClass}
@@ -185,7 +185,7 @@ export function Profile() {
         <button
           type="submit"
           disabled={updateName.isPending || name === (user.name ?? "")}
-          className="self-start rounded-lg bg-pine-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-pine-500 disabled:opacity-50"
+          className={`${btnPrimary} self-start`}
         >
           Guardar cambios
         </button>
@@ -205,7 +205,7 @@ export function Profile() {
           {DEFAULT_VIEW_OPTIONS.map((option) => (
             <label
               key={option.value}
-              className="flex cursor-pointer items-center gap-3 rounded-lg border border-line px-3 py-2.5 text-sm text-foreground transition hover:border-pine-500"
+              className="flex cursor-pointer items-center gap-3 rounded-lg border border-line px-3 py-2.5 text-sm text-foreground transition has-checked:border-pine-500 has-checked:bg-surface-soft hover:border-pine-500"
             >
               <input
                 type="radio"
@@ -222,7 +222,7 @@ export function Profile() {
         <button
           type="submit"
           disabled={updateDefaultView.isPending || defaultView === (user.defaultView ?? "explorar")}
-          className="self-start rounded-lg bg-pine-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-pine-500 disabled:opacity-50"
+          className={`${btnPrimary} self-start`}
         >
           Guardar vista por defecto
         </button>
@@ -245,7 +245,7 @@ export function Profile() {
           ].map((option) => (
             <label
               key={option.value}
-              className="flex cursor-pointer items-center gap-3 rounded-lg border border-line px-3 py-2.5 text-sm text-foreground transition hover:border-pine-500"
+              className="flex cursor-pointer items-center gap-3 rounded-lg border border-line px-3 py-2.5 text-sm text-foreground transition has-checked:border-pine-500 has-checked:bg-surface-soft hover:border-pine-500"
             >
               <input
                 type="radio"
@@ -265,7 +265,7 @@ export function Profile() {
             updateDefaultSection.isPending ||
             defaultSection === (user.defaultSection ?? "radio")
           }
-          className="self-start rounded-lg bg-pine-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-pine-500 disabled:opacity-50"
+          className={`${btnPrimary} self-start`}
         >
           Guardar sección inicial
         </button>
@@ -308,17 +308,13 @@ export function Profile() {
               />
             </label>
             <div className="flex gap-2">
-              <button
-                type="submit"
-                disabled={changePassword.isPending}
-                className="rounded-lg bg-ochre-500 px-4 py-2 text-sm font-medium text-pine-950 hover:bg-ochre-400 disabled:opacity-50"
-              >
+              <button type="submit" disabled={changePassword.isPending} className={btnPrimary}>
                 Actualizar contraseña
               </button>
               <button
                 type="button"
                 onClick={() => setPasswordStep(false)}
-                className="rounded-lg border border-line-strong px-4 py-2 text-sm text-soft hover:bg-surface-soft"
+                className={btnSecondary}
               >
                 Cancelar
               </button>
@@ -328,7 +324,7 @@ export function Profile() {
           <button
             type="button"
             onClick={() => setPasswordStep(true)}
-            className="self-start rounded-lg border border-line-strong px-4 py-2 text-sm text-foreground hover:border-pine-500"
+            className={`${btnSecondary} self-start`}
           >
             Cambiar contraseña
           </button>

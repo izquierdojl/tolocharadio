@@ -70,7 +70,7 @@ export function StatsFilters({
               value={custom.from ?? ""}
               max={custom.to || undefined}
               onChange={(e) => onCustomChange({ ...custom, from: e.target.value || undefined })}
-              className="rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-foreground focus:border-pine-500 focus:outline-none"
+              className="rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-foreground focus:border-pine-500"
             />
           </label>
           <label className="flex flex-col gap-1 text-sm text-foreground">
@@ -80,7 +80,7 @@ export function StatsFilters({
               value={custom.to ?? ""}
               min={custom.from || undefined}
               onChange={(e) => onCustomChange({ ...custom, to: e.target.value || undefined })}
-              className="rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-foreground focus:border-pine-500 focus:outline-none"
+              className="rounded-lg border border-line-strong bg-surface px-3 py-2 text-sm text-foreground focus:border-pine-500"
             />
           </label>
           {rangeInvalid ? (

@@ -94,7 +94,8 @@ function EpisodeDetailContent({
           <Link
             to={`/podcasts/${podcast.id}`}
             onClick={close}
-            className="min-w-0 truncate text-xs font-semibold uppercase tracking-wide text-ochre-300 hover:underline"
+            title={podcast.title}
+            className="min-w-0 truncate text-xs font-semibold uppercase tracking-wide text-brand hover:underline"
           >
             {podcast.title}
           </Link>
@@ -104,7 +105,7 @@ function EpisodeDetailContent({
             onClick={close}
             aria-label="Cerrar ficha del episodio"
             title="Cerrar"
-            className="flex size-8 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-surface-soft hover:text-foreground"
+            className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-surface-soft hover:text-foreground"
           >
             <X className="size-4" />
           </button>

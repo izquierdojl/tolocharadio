@@ -1,7 +1,7 @@
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { Radio } from "lucide-react";
 import { useStatsTop } from "../../hooks/useStats.js";
-import { CHART_COLORS, formatDurationMs, type StatsRange } from "../../lib/stats.js";
+import { CHART_COLORS, TOOLTIP_STYLE, formatDurationMs, type StatsRange } from "../../lib/stats.js";
 import { SectionCard } from "./SectionCard.js";
 
 export function TopStations({ range }: { range: StatsRange }) {
@@ -45,13 +45,7 @@ export function TopStations({ range }: { range: StatsRange }) {
               tickLine={false}
             />
             <Tooltip
-              contentStyle={{
-                backgroundColor: "var(--surface-raised)",
-                border: "1px solid var(--line)",
-                borderRadius: 12,
-                color: "var(--foreground)",
-                fontSize: 13,
-              }}
+              contentStyle={TOOLTIP_STYLE}
               formatter={(value) => [formatDurationMs(Number(value)), "Escucha"]}
             />
             <Bar dataKey="totalMs" name="Escucha" radius={[0, 8, 8, 0]} barSize={18}>
@@ -79,7 +73,7 @@ export function TopStations({ range }: { range: StatsRange }) {
             )}
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="truncate text-sm font-medium text-foreground">{item.station.name}</span>
+                <span className="truncate text-sm font-medium text-foreground" title={item.station.name}>{item.station.name}</span>
                 <span className="shrink-0 text-xs text-muted">{formatDurationMs(item.totalMs)}</span>
               </div>
               <div

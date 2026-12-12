@@ -1,18 +1,20 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Compass, ListMusic, Podcast as PodcastIcon, Rss } from "lucide-react";
+import { AlertTriangle, Compass, ListMusic, Rss } from "lucide-react";
 import { toast } from "sonner";
 import { dismissPodcastEpisode, fetchPodcastHome } from "../../lib/api.js";
 import { EpisodeRow } from "../../components/podcasts/EpisodeRow.js";
 import { PodcastList } from "../../components/podcasts/PodcastList.js";
 import { usePodcastSummaries } from "../../components/podcasts/usePodcastSummaries.js";
 import { EmptyState } from "../../components/EmptyState.js";
+import { RowSkeleton } from "../../components/Skeleton.js";
+import { btnPrimary, btnRetry, btnSecondary } from "../../components/uiClasses.js";
 import { useViewModeStore } from "../../stores/viewMode.js";
 
 export function PodcastHome() {
   const queryClient = useQueryClient();
   const viewMode = useViewModeStore((s) => s.viewMode);
-  const { data, isLoading, isError, error } = useQuery({
+  const { data, isLoading, isError, error, refetch } = useQuery({
     queryKey: ["podcast-home"],
     queryFn: fetchPodcastHome,
   });
@@ -35,8 +37,6 @@ export function PodcastHome() {
   const episodesContainerClass =
     viewMode === "list" ? "flex flex-col gap-2" : "grid gap-2 xl:grid-cols-2";
 
-  const linkButton =
-    "inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-sm text-foreground transition hover:border-pine-500 hover:bg-surface-soft";
 
   return (
     <section className="flex flex-col gap-6">
@@ -46,11 +46,11 @@ export function PodcastHome() {
           <p className="text-sm text-muted">Tus suscripciones, novedades y lo que dejaste a medias.</p>
         </div>
         <div className="flex items-center gap-2">
-          <Link to="/podcasts/descubrir" className={linkButton}>
+          <Link to="/podcasts/descubrir" className={btnSecondary}>
             <Compass className="size-4" />
             Descubrir
           </Link>
-          <Link to="/podcasts/cola" className={linkButton}>
+          <Link to="/podcasts/cola" className={btnSecondary}>
             <ListMusic className="size-4" />
             Cola
           </Link>
@@ -58,12 +58,26 @@ export function PodcastHome() {
       </div>
 
       {isLoading ? (
-        <p className="py-10 text-center text-faint">Cargando podcasts…</p>
+        <div role="status">
+          <span className="sr-only">Cargando podcasts…</span>
+          <div className={episodesContainerClass} aria-hidden="true">
+            <RowSkeleton />
+            <RowSkeleton />
+            <RowSkeleton />
+            <RowSkeleton />
+          </div>
+        </div>
       ) : isError ? (
         <EmptyState
-          icon={<PodcastIcon className="size-7" />}
+          variant="error"
+          icon={<AlertTriangle className="size-7" />}
           title="No se pudo cargar la portada de podcasts"
           description={error instanceof Error ? error.message : "Inténtalo de nuevo en unos segundos."}
+          action={
+            <button type="button" onClick={() => void refetch()} className={btnRetry}>
+              Reintentar
+            </button>
+          }
         />
       ) : !data ? null : data.subscriptions.length === 0 &&
         data.latestEpisodes.length === 0 &&
@@ -75,7 +89,7 @@ export function PodcastHome() {
           action={
             <Link
               to="/podcasts/descubrir"
-              className="inline-flex items-center gap-2 rounded-lg bg-pine-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-pine-500"
+              className={btnPrimary}
             >
               <Compass className="size-4" />
               Descubrir podcasts
@@ -122,7 +136,7 @@ export function PodcastHome() {
             <section className="flex flex-col gap-3">
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-semibold text-foreground">Tus podcasts</h2>
-                <Link to="/podcasts/suscripciones" className="text-sm text-ochre-300 hover:underline">
+                <Link to="/podcasts/suscripciones" className="text-sm text-brand hover:underline">
                   Ver todos
                 </Link>
               </div>

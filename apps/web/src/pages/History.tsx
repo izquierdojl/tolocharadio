@@ -1,11 +1,15 @@
 import { useEffect } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { History as HistoryIcon, Trash2 } from "lucide-react";
+import { AlertCircle, History as HistoryIcon, Trash2 } from "lucide-react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import type { HistoryEntry, Station } from "../lib/types.js";
 import { api } from "../lib/api.js";
 
 import { EmptyState } from "../components/EmptyState.js";
+import { PageHeader } from "../components/PageHeader.js";
+import { RowSkeleton, StationCardSkeleton } from "../components/Skeleton.js";
+import { btnPrimary, btnRetry, btnSecondary } from "../components/uiClasses.js";
 import { useAuthStore } from "../stores/auth.js";
 import { usePlayerStore } from "../stores/player.js";
 import { useViewModeStore } from "../stores/viewMode.js";
@@ -69,36 +73,35 @@ export function History() {
 
   return (
     <section className="flex flex-col gap-5">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Tu historial</h1>
-          <p className="text-sm text-muted">Lo último que has escuchado.</p>
-        </div>
+      <PageHeader title="Tu historial" description="Lo último que has escuchado.">
         {stations.length ? (
-          <button
-            type="button"
-            onClick={() => void clearAll()}
-            className="flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-sm text-soft transition hover:border-pine-500 hover:text-foreground"
-          >
+          <button type="button" onClick={() => void clearAll()} className={btnSecondary}>
             <Trash2 className="size-4" />
             Limpiar
           </button>
         ) : null}
-      </div>
+      </PageHeader>
 
       {isLoading ? (
-        <p className="py-16 text-center text-sm text-faint">Cargando historial…</p>
+        <div
+          role="status"
+          className={
+            viewMode === "list" ? "flex flex-col gap-2" : "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+          }
+        >
+          <span className="sr-only">Cargando historial…</span>
+          {Array.from({ length: viewMode === "list" ? 6 : 8 }, (_, index) =>
+            viewMode === "list" ? <RowSkeleton key={index} /> : <StationCardSkeleton key={index} />,
+          )}
+        </div>
       ) : isError ? (
         <EmptyState
-          icon={<HistoryIcon className="size-6" />}
+          variant="error"
+          icon={<AlertCircle className="size-6" />}
           title="No se pudo cargar tu historial"
           description="Hubo un problema al recuperar lo que escuchaste. Inténtalo de nuevo."
           action={
-            <button
-              type="button"
-              onClick={() => void refetch()}
-              className="rounded-lg bg-ochre-500 px-4 py-2 text-sm font-medium text-pine-950 hover:bg-ochre-400"
-            >
+            <button type="button" onClick={() => void refetch()} className={btnRetry}>
               Reintentar
             </button>
           }
@@ -108,6 +111,11 @@ export function History() {
           icon={<HistoryIcon className="size-6" />}
           title="Todavía no has escuchado nada"
           description="Cuando reproduzcas una emisora, la registraremos aquí."
+          action={
+            <Link to="/explorar" className={btnPrimary}>
+              Explorar emisoras
+            </Link>
+          }
         />
       ) : latest ? (
         <>
@@ -120,8 +128,9 @@ export function History() {
                     type="button"
                     onClick={() => removeStationMutation.mutate(station.id)}
                     disabled={removeStationMutation.isPending}
-                    className="absolute right-14 top-2 z-10 flex size-9 items-center justify-center rounded-full bg-black/40 p-1 text-pine-100 backdrop-blur transition hover:bg-red-500/80 hover:text-white disabled:opacity-50"
+                    className="absolute right-14 top-2 z-10 flex size-9 items-center justify-center rounded-full bg-black/40 p-1 text-pine-100 backdrop-blur transition hover:bg-danger/80 hover:text-white disabled:opacity-50"
                     title="Eliminar del historial"
+                    aria-label="Eliminar del historial"
                   >
                     <Trash2 className="size-4" />
                   </button>
@@ -139,8 +148,9 @@ export function History() {
                     type="button"
                     onClick={() => removeStationMutation.mutate(station.id)}
                     disabled={removeStationMutation.isPending}
-                    className="flex-shrink-0 rounded-lg p-2 text-soft transition hover:bg-red-500/10 hover:text-red-500 disabled:opacity-50"
+                    className="flex-shrink-0 rounded-lg p-2 text-soft transition hover:bg-danger/10 hover:text-danger-text disabled:opacity-50"
                     title="Eliminar del historial"
+                    aria-label="Eliminar del historial"
                   >
                     <Trash2 className="size-4" />
                   </button>

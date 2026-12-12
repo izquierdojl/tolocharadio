@@ -1,6 +1,7 @@
 import type { FormEvent } from "react";
 import { Search } from "lucide-react";
 import { SearchInput } from "../SearchInput.js";
+import { btnPrimary } from "../uiClasses.js";
 
 export type SubscriptionSearchScope = "podcasts" | "episodios";
 
@@ -81,7 +82,7 @@ export function SubscriptionSearchBar({
           <button
             type="submit"
             disabled={!term.trim()}
-            className="inline-flex items-center gap-1 rounded-md bg-pine-600 px-2.5 py-1 text-xs font-medium text-white transition hover:bg-pine-500 disabled:opacity-50"
+            className={btnPrimary}
           >
             <Search className="size-3.5" />
             Buscar

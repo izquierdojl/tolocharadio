@@ -43,6 +43,14 @@ export function HabitsHeatmapView({
   const isEmpty = !isLoading && !isError && items.length === 0;
   const matrix = buildHabitsMatrix(items);
   const max = Math.max(1, ...matrix.flat());
+  const weekdayTotals = matrix.map((row) => row.reduce((acc, totalMs) => acc + totalMs, 0));
+  const hourTotals = Array.from({ length: 24 }, (_, hour) =>
+    matrix.reduce((acc, row) => acc + (row[hour] ?? 0), 0),
+  );
+  const totalMs = weekdayTotals.reduce((acc, total) => acc + total, 0);
+  const peakWeekday = weekdayTotals.indexOf(Math.max(...weekdayTotals));
+  const peakHour = hourTotals.indexOf(Math.max(...hourTotals));
+  const activeDays = weekdayTotals.filter((total) => total > 0).length;
 
   return (
     <SectionCard
@@ -75,10 +83,9 @@ export function HabitsHeatmapView({
                   <div
                     key={`${weekday}-${hour}`}
                     role="gridcell"
-                    tabIndex={0}
                     title={`${day} ${hour}:00 — ${formatDurationMs(totalMs)}`}
                     aria-label={`${day} ${hour}:00 — ${formatDurationMs(totalMs)}`}
-                    className="h-5 rounded-[4px] border border-line/60 outline-none transition focus-visible:ring-2 focus-visible:ring-pine-500"
+                    className="h-5 rounded-[4px] border border-line/60"
                     style={{ backgroundColor: cellBackground(intensity) }}
                   />
                 );
@@ -87,6 +94,13 @@ export function HabitsHeatmapView({
           ))}
         </div>
       </div>
+      {totalMs > 0 ? (
+        <p className="text-sm text-muted">
+          Hora pico: {peakHour}:00 ({formatDurationMs(hourTotals[peakHour] ?? 0)}) · Día con más
+          escucha: {WEEKDAY_LABELS[peakWeekday] ?? ""} ({formatDurationMs(weekdayTotals[peakWeekday] ?? 0)})
+          {" · "}Escucha en {activeDays} de 7 días.
+        </p>
+      ) : null}
       <p className="text-xs text-faint">Lunes arriba · horas en local · intensidad según tu máximo.</p>
     </SectionCard>
   );

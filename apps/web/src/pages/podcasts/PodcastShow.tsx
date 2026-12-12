@@ -1,7 +1,7 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft, Check, Loader2, Rss } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Check, Podcast as PodcastIcon, Rss } from "lucide-react";
 import { toast } from "sonner";
 import {
   fetchPodcast,
@@ -13,6 +13,9 @@ import { ConfirmDialog } from "../../components/ConfirmDialog.js";
 import { EpisodeRow } from "../../components/podcasts/EpisodeRow.js";
 import { PodcastCover } from "../../components/podcasts/PodcastCover.js";
 import { SearchInput } from "../../components/SearchInput.js";
+import { EmptyState } from "../../components/EmptyState.js";
+import { RowSkeleton, Skeleton } from "../../components/Skeleton.js";
+import { btnPrimary, btnRetry, btnSecondary, badge, selectClass } from "../../components/uiClasses.js";
 
 const PAGE_SIZE = 20;
 
@@ -82,24 +85,49 @@ export function PodcastShow() {
   });
 
   if (!Number.isSafeInteger(podcastId) || podcastId <= 0) {
-    return <p className="text-sm text-rose-400">El podcast indicado no es válido.</p>;
+    return <p className="text-sm text-danger-text">El podcast indicado no es válido.</p>;
   }
 
   if (podcastQuery.isLoading) {
     return (
-      <div className="flex h-64 items-center justify-center text-faint">
-        <Loader2 className="mr-2 size-5 animate-spin" /> Cargando podcast…
+      <div role="status" className="flex flex-col gap-6">
+        <span className="sr-only">Cargando podcast…</span>
+        <div aria-hidden="true" className="flex flex-col gap-4 rounded-2xl border border-line bg-surface-raised p-4 sm:flex-row">
+          <Skeleton className="aspect-square w-full max-w-44 shrink-0 rounded-xl" />
+          <div className="flex flex-1 flex-col gap-2">
+            <Skeleton className="h-8 w-2/3" />
+            <Skeleton className="h-4 w-1/3" />
+            <Skeleton className="h-16 w-full" />
+            <Skeleton className="h-11 w-40" />
+          </div>
+        </div>
+        <div aria-hidden="true" className="grid gap-2 xl:grid-cols-2">
+          <RowSkeleton />
+          <RowSkeleton />
+          <RowSkeleton />
+          <RowSkeleton />
+        </div>
       </div>
     );
   }
 
   if (podcastQuery.isError || !podcastQuery.data) {
     return (
-      <p className="text-sm text-rose-400">
-        {podcastQuery.error instanceof Error
-          ? podcastQuery.error.message
-          : "No se pudo cargar el podcast"}
-      </p>
+      <EmptyState
+        variant="error"
+        icon={<AlertTriangle className="size-7" />}
+        title="No se pudo cargar el podcast"
+        description={
+          podcastQuery.error instanceof Error
+            ? podcastQuery.error.message
+            : "No se pudo cargar el podcast"
+        }
+        action={
+          <button type="button" onClick={() => void podcastQuery.refetch()} className={btnRetry}>
+            Reintentar
+          </button>
+        }
+      />
     );
   }
 
@@ -131,7 +159,7 @@ export function PodcastShow() {
             {podcast.categories.slice(0, 4).map((category) => (
               <span
                 key={category}
-                className="rounded-full bg-pine-800 px-2 py-0.5 text-[10px] uppercase tracking-wide text-pine-300"
+                className={badge}
               >
                 {category}
               </span>
@@ -148,11 +176,11 @@ export function PodcastShow() {
                 else subscribeMutation.mutate(false);
               }}
               disabled={subscribeMutation.isPending}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium transition disabled:opacity-50 ${
+              className={
                 podcast.isSubscribed
-                  ? "border border-line-strong text-soft hover:border-rose-400 hover:text-rose-300"
-                  : "bg-pine-600 text-white hover:bg-pine-500"
-              }`}
+                  ? "inline-flex min-h-11 items-center gap-1.5 rounded-lg border border-line-strong px-3 py-2 text-sm font-medium text-soft transition hover:border-danger-text hover:text-danger-text disabled:opacity-50"
+                  : btnPrimary
+              }
             >
               {podcast.isSubscribed ? <Check className="size-4" /> : <Rss className="size-4" />}
               {podcast.isSubscribed ? "Suscrito" : "Suscribirse"}
@@ -162,7 +190,7 @@ export function PodcastShow() {
                 href={podcast.link}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="rounded-lg border border-line-strong px-3 py-2 text-sm text-soft transition hover:border-pine-500 hover:text-foreground"
+                className={btnSecondary}
               >
                 Sitio web
               </a>
@@ -211,7 +239,7 @@ export function PodcastShow() {
                 setOffset(0);
               }}
               aria-label="Ordenar episodios"
-              className="rounded-lg border border-line-strong bg-surface px-2 py-1.5 text-sm text-foreground"
+              className={selectClass}
             >
               {SORTS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -223,19 +251,41 @@ export function PodcastShow() {
         </div>
 
         {episodesQuery.isLoading ? (
-          <p className="py-6 text-center text-faint">Cargando episodios…</p>
+          <div role="status">
+            <span className="sr-only">Cargando episodios…</span>
+            <div className="grid gap-2 xl:grid-cols-2" aria-hidden="true">
+              <RowSkeleton />
+              <RowSkeleton />
+              <RowSkeleton />
+              <RowSkeleton />
+            </div>
+          </div>
         ) : episodesQuery.isError ? (
-          <p className="text-sm text-rose-400">
-            {episodesQuery.error instanceof Error
-              ? episodesQuery.error.message
-              : "No se pudieron cargar los episodios"}
-          </p>
+          <EmptyState
+            variant="error"
+            icon={<AlertTriangle className="size-7" />}
+            title="No se pudieron cargar los episodios"
+            description={
+              episodesQuery.error instanceof Error
+                ? episodesQuery.error.message
+                : "No se pudieron cargar los episodios"
+            }
+            action={
+              <button type="button" onClick={() => void episodesQuery.refetch()} className={btnRetry}>
+                Reintentar
+              </button>
+            }
+          />
         ) : !page || page.items.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted">
-            {searchTerm.trim()
-              ? "No hay episodios que coincidan con la búsqueda."
-              : "No hay episodios con este filtro."}
-          </p>
+          <EmptyState
+            icon={<PodcastIcon className="size-7" />}
+            title="Sin episodios"
+            description={
+              searchTerm.trim()
+                ? "No hay episodios que coincidan con la búsqueda."
+                : "No hay episodios con este filtro."
+            }
+          />
         ) : (
           <>
             <div className="grid gap-2 xl:grid-cols-2">
@@ -249,7 +299,7 @@ export function PodcastShow() {
                   type="button"
                   onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
                   disabled={offset === 0}
-                  className="rounded-lg border border-line-strong px-3 py-1.5 text-sm text-foreground transition hover:border-pine-500 disabled:opacity-40"
+                  className={btnSecondary}
                 >
                   Anterior
                 </button>
@@ -257,7 +307,7 @@ export function PodcastShow() {
                   type="button"
                   onClick={() => setOffset(offset + PAGE_SIZE)}
                   disabled={!page.pagination.hasMore}
-                  className="rounded-lg border border-line-strong px-3 py-1.5 text-sm text-foreground transition hover:border-pine-500 disabled:opacity-40"
+                  className={btnSecondary}
                 >
                   Siguiente
                 </button>

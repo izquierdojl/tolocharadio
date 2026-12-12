@@ -15,13 +15,13 @@ export function TopEpisodesList({ items }: { items: PodcastStatsTopEpisode[] }) 
           <span className="w-5 shrink-0 text-center text-sm font-semibold text-faint">{index + 1}</span>
           <PodcastCover src={item.imageUrl} className="size-10 shrink-0 rounded-lg border border-line" />
           <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span className="truncate text-sm font-medium text-foreground">{item.title}</span>
-            <span className="truncate text-xs text-faint">{item.podcastTitle}</span>
+            <span className="truncate text-sm font-medium text-foreground" title={item.title}>{item.title}</span>
+            <span className="truncate text-xs text-faint" title={item.podcastTitle}>{item.podcastTitle}</span>
           </div>
           <div className="flex shrink-0 flex-col items-end gap-1">
             <span className="text-xs text-muted">{formatDurationMs(item.totalMs)}</span>
             {item.completed ? (
-              <span className="inline-flex items-center gap-1 text-[11px] text-pine-300">
+              <span className="inline-flex items-center gap-1 text-[11px] text-success-text">
                 <CheckCircle2 className="size-3.5" />
                 Completado
               </span>

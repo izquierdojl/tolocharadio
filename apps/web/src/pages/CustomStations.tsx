@@ -1,10 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Plus, Radio, Trash2 } from "lucide-react";
+import { AlertCircle, Loader2, Plus, Radio, Trash2 } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import type { Station } from "../lib/types.js";
 import { createCustomStation, deleteCustomStation, fetchCustomStations } from "../lib/api.js";
 import { EmptyState } from "../components/EmptyState.js";
+import { PageHeader } from "../components/PageHeader.js";
+import { RowSkeleton, StationCardSkeleton } from "../components/Skeleton.js";
+import { btnPrimary, btnRetry, inputClass } from "../components/uiClasses.js";
 import { StationCard } from "../components/StationCard.js";
 import { StationListItem } from "../components/StationListItem.js";
 import { useViewModeStore } from "../stores/viewMode.js";
@@ -14,7 +17,8 @@ export function CustomStations() {
   const viewMode = useViewModeStore((s) => s.viewMode);
   const [name, setName] = useState("");
   const [url, setUrl] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const [nameError, setNameError] = useState<string | null>(null);
+  const [urlError, setUrlError] = useState<string | null>(null);
 
   const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["custom-stations"],
@@ -26,7 +30,8 @@ export function CustomStations() {
     onSuccess: () => {
       setName("");
       setUrl("");
-      setError(null);
+      setNameError(null);
+      setUrlError(null);
       toast.success("Emisora personalizada añadida");
       void queryClient.invalidateQueries({ queryKey: ["custom-stations"] });
     },
@@ -51,22 +56,23 @@ export function CustomStations() {
     e.preventDefault();
     const trimmedName = name.trim();
     const trimmedUrl = url.trim();
+    setNameError(null);
+    setUrlError(null);
     if (!trimmedName) {
-      setError("Escribe un nombre para la emisora.");
+      setNameError("Escribe un nombre para la emisora.");
       return;
     }
     let parsed: URL;
     try {
       parsed = new URL(trimmedUrl);
     } catch {
-      setError("La URL del stream no es válida.");
+      setUrlError("La URL del stream no es válida.");
       return;
     }
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-      setError("La URL debe empezar por http:// o https://.");
+      setUrlError("La URL debe empezar por http:// o https://.");
       return;
     }
-    setError(null);
     createMutation.mutate({ name: trimmedName, url: trimmedUrl });
   };
 
@@ -74,57 +80,81 @@ export function CustomStations() {
 
   return (
     <section className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">Mis emisoras</h1>
-        <p className="text-sm text-muted">Añade emisoras que no están en el catálogo para escucharlas desde el reproductor.</p>
-      </div>
+      <PageHeader
+        title="Mis emisoras"
+        description="Añade emisoras que no están en el catálogo para escucharlas desde el reproductor."
+      />
 
       <form
         onSubmit={submit}
         className="flex flex-col gap-3 rounded-2xl border border-line bg-surface-raised p-4 lg:flex-row lg:items-start"
       >
-        <label className="flex-1">
+        <label htmlFor="custom-station-name" className="flex-1">
           <span className="mb-1 block text-xs font-medium text-soft">Nombre</span>
           <input
+            id="custom-station-name"
             value={name}
-            onChange={(e) => setName(e.target.value)}
+            onChange={(e) => {
+              setName(e.target.value);
+              setNameError(null);
+            }}
             placeholder="Nombre de la emisora"
-            className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2.5 text-sm text-foreground placeholder:text-faint focus:border-pine-500 focus:outline-none"
+            aria-invalid={nameError ? true : undefined}
+            aria-describedby={nameError ? "custom-station-name-error" : undefined}
+            className={inputClass}
           />
+          {nameError ? (
+            <span id="custom-station-name-error" role="alert" className="mt-1 block text-xs text-danger-text">
+              {nameError}
+            </span>
+          ) : null}
         </label>
-        <label className="flex-[2]">
+        <label htmlFor="custom-station-url" className="flex-[2]">
           <span className="mb-1 block text-xs font-medium text-soft">URL del stream</span>
           <input
+            id="custom-station-url"
             value={url}
-            onChange={(e) => setUrl(e.target.value)}
+            onChange={(e) => {
+              setUrl(e.target.value);
+              setUrlError(null);
+            }}
             placeholder="https://stream.ejemplo.org/live.mp3"
-            className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2.5 text-sm text-foreground placeholder:text-faint focus:border-pine-500 focus:outline-none"
+            aria-invalid={urlError ? true : undefined}
+            aria-describedby={urlError ? "custom-station-url-error" : undefined}
+            className={inputClass}
           />
+          {urlError ? (
+            <span id="custom-station-url-error" role="alert" className="mt-1 block text-xs text-danger-text">
+              {urlError}
+            </span>
+          ) : null}
         </label>
-        <button
-          type="submit"
-          disabled={createMutation.isPending}
-          className="mt-6 flex items-center justify-center gap-2 rounded-lg bg-pine-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-pine-500 disabled:cursor-not-allowed disabled:opacity-60"
-        >
+        <button type="submit" disabled={createMutation.isPending} className={`${btnPrimary} mt-6`}>
           {createMutation.isPending ? <Loader2 className="size-4 animate-spin" /> : <Plus className="size-4" />}
           Añadir
         </button>
-        {error ? <p className="mt-1 text-xs text-ochre-400">{error}</p> : null}
       </form>
 
       {isLoading ? (
-        <p className="py-16 text-center text-sm text-faint">Cargando tus emisoras…</p>
+        <div
+          role="status"
+          className={
+            viewMode === "list" ? "flex flex-col gap-2" : "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+          }
+        >
+          <span className="sr-only">Cargando tus emisoras…</span>
+          {Array.from({ length: viewMode === "list" ? 6 : 8 }, (_, index) =>
+            viewMode === "list" ? <RowSkeleton key={index} /> : <StationCardSkeleton key={index} />,
+          )}
+        </div>
       ) : isError ? (
         <EmptyState
-          icon={<Radio className="size-6" />}
+          variant="error"
+          icon={<AlertCircle className="size-6" />}
           title="No se pudieron cargar tus emisoras"
           description="Hubo un problema al recuperar tu lista. Inténtalo de nuevo."
           action={
-            <button
-              type="button"
-              onClick={() => void refetch()}
-              className="rounded-lg bg-ochre-500 px-4 py-2 text-sm font-medium text-pine-950 hover:bg-ochre-400"
-            >
+            <button type="button" onClick={() => void refetch()} className={btnRetry}>
               Reintentar
             </button>
           }
@@ -146,7 +176,7 @@ export function CustomStations() {
                 disabled={deleteMutation.isPending}
                 title="Eliminar emisora"
                 aria-label={`Eliminar ${station.name}`}
-                className="absolute bottom-2 right-2 flex size-9 items-center justify-center rounded-full bg-black/50 text-pine-100 backdrop-blur transition hover:bg-red-600 hover:text-white"
+                className="absolute bottom-2 right-2 flex size-9 items-center justify-center rounded-full bg-black/50 text-pine-100 backdrop-blur transition hover:bg-danger hover:text-white"
               >
                 <Trash2 className="size-4" />
               </button>
@@ -166,7 +196,7 @@ export function CustomStations() {
                 disabled={deleteMutation.isPending}
                 title="Eliminar emisora"
                 aria-label={`Eliminar ${station.name}`}
-                className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-line-strong text-soft transition hover:border-red-500 hover:text-red-400"
+                className="flex size-10 shrink-0 items-center justify-center rounded-lg border border-line-strong text-soft transition hover:border-danger hover:text-danger-text"
               >
                 <Trash2 className="size-4" />
               </button>

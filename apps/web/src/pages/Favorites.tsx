@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
   DndContext,
   DragOverlay,
+  KeyboardSensor,
   closestCenter,
   PointerSensor,
   TouchSensor,
@@ -13,19 +14,24 @@ import {
 import {
   SortableContext,
   rectSortingStrategy,
+  sortableKeyboardCoordinates,
   verticalListSortingStrategy,
   useSortable,
   arrayMove,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Heart, Trash2, GripVertical } from "lucide-react";
+import { AlertCircle, Heart, Trash2, GripVertical } from "lucide-react";
+import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import type { FavoriteEntry } from "../lib/types.js";
 import { api, reorderFavorites } from "../lib/api.js";
 import { StationCard } from "../components/StationCard.js";
 import { StationListItem } from "../components/StationListItem.js";
 import { EmptyState } from "../components/EmptyState.js";
+import { PageHeader } from "../components/PageHeader.js";
+import { RowSkeleton, StationCardSkeleton } from "../components/Skeleton.js";
+import { btnPrimary, btnRetry, btnSecondary } from "../components/uiClasses.js";
 import { useAuthStore } from "../stores/auth.js";
 import { useViewModeStore } from "../stores/viewMode.js";
 
@@ -51,7 +57,7 @@ function SortableCard({ id, station, isEditing }: SortableCardProps) {
     <div ref={setNodeRef} style={style} className="relative">
       <StationCard station={station} isEditing={isEditing} />
       {isEditing && (
-        <div className="drag-handle absolute bottom-0 left-0 right-0 rounded-b-2xl bg-surface-raised/80 fade-enter" {...attributes} {...listeners}>
+        <div className="drag-handle absolute bottom-0 left-0 right-0 rounded-b-2xl bg-surface-raised/80 fade-enter" {...attributes} {...listeners} aria-label={`Reordenar ${station.name}`}>
           <GripVertical className="size-5 text-muted" />
         </div>
       )}
@@ -81,7 +87,7 @@ function SortableListItem({ id, station, isEditing }: SortableListItemProps) {
         <StationListItem station={station} isEditing={isEditing} />
       </div>
       {isEditing && (
-        <div className="drag-handle shrink-0 fade-enter" {...attributes} {...listeners}>
+        <div className="drag-handle shrink-0 fade-enter" {...attributes} {...listeners} aria-label={`Reordenar ${station.name}`}>
           <GripVertical className="size-5 text-muted" />
         </div>
       )}
@@ -103,6 +109,7 @@ export function Favorites() {
     useSensor(TouchSensor, {
       activationConstraint: { delay: 150, tolerance: 5 },
     }),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
   const { data, isLoading, isError, refetch } = useQuery({
@@ -161,45 +168,43 @@ export function Favorites() {
 
   return (
     <section className="flex flex-col gap-5">
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-bold tracking-tight text-foreground">Tus favoritos</h1>
-          <p className="text-sm text-muted">Las emisoras que has marcado para escucharlas cuando quieras.</p>
-        </div>
+      <PageHeader
+        title="Tus favoritos"
+        description="Las emisoras que has marcado para escucharlas cuando quieras."
+      >
         {total ? (
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => setIsEditing(!isEditing)}
-              className="flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-sm text-soft transition hover:border-pine-500 hover:text-foreground"
-            >
+          <>
+            <button type="button" onClick={() => setIsEditing(!isEditing)} className={btnSecondary}>
               {isEditing ? "Listo" : "Editar"}
             </button>
-            <button
-              type="button"
-              onClick={() => void clearAll()}
-              className="flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-sm text-soft transition hover:border-pine-500 hover:text-foreground"
-            >
+            <button type="button" onClick={() => void clearAll()} className={btnSecondary}>
               <Trash2 className="size-4" />
               Vaciar
             </button>
-          </div>
+          </>
         ) : null}
-      </div>
+      </PageHeader>
 
       {isLoading ? (
-        <p className="py-16 text-center text-sm text-faint">Cargando favoritos…</p>
+        <div
+          role="status"
+          className={
+            viewMode === "list" ? "flex flex-col gap-2" : "grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+          }
+        >
+          <span className="sr-only">Cargando favoritos…</span>
+          {Array.from({ length: viewMode === "list" ? 6 : 8 }, (_, index) =>
+            viewMode === "list" ? <RowSkeleton key={index} /> : <StationCardSkeleton key={index} />,
+          )}
+        </div>
       ) : isError ? (
         <EmptyState
-          icon={<Heart className="size-6" />}
+          variant="error"
+          icon={<AlertCircle className="size-6" />}
           title="No se pudieron cargar tus favoritos"
           description="Hubo un problema al recuperar tu lista. Inténtalo de nuevo."
           action={
-            <button
-              type="button"
-              onClick={() => void refetch()}
-              className="rounded-lg bg-ochre-500 px-4 py-2 text-sm font-medium text-pine-950 hover:bg-ochre-400"
-            >
+            <button type="button" onClick={() => void refetch()} className={btnRetry}>
               Reintentar
             </button>
           }
@@ -209,6 +214,11 @@ export function Favorites() {
           icon={<Heart className="size-6" />}
           title="Aún no tienes favoritos"
           description="Explora el catálogo y marca las emisoras que más te gusten para encontrarlas aquí."
+          action={
+            <Link to="/explorar" className={btnPrimary}>
+              Explorar emisoras
+            </Link>
+          }
         />
       ) : (
         <DndContext

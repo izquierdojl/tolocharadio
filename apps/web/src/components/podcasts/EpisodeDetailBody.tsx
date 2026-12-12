@@ -2,6 +2,7 @@ import { Check } from "lucide-react";
 import type { PodcastEpisode, PodcastSummary } from "../../lib/types.js";
 import { formatEpisodeDate, formatEpisodeDuration } from "../../lib/podcastFormat.js";
 import { PodcastCover } from "./PodcastCover.js";
+import { progressBar, progressTrack } from "../uiClasses.js";
 
 export interface EpisodeDetailBodyProps {
   episode: PodcastEpisode;
@@ -55,20 +56,20 @@ export function EpisodeDetailBody({
             {episodeDuration ? <span>{episodeDuration}</span> : null}
             {seasonEpisode ? <span>{seasonEpisode}</span> : null}
             {episode.explicit ? (
-              <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-rose-300">
+              <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-danger-text">
                 Explícito
               </span>
             ) : null}
           </div>
           {podcast.author ? <p className="text-sm text-muted">{podcast.author}</p> : null}
           {episode.progress?.completed ? (
-            <p className="inline-flex items-center gap-1 text-sm text-moss-400">
+            <p className="inline-flex items-center gap-1 text-sm text-success-text">
               <Check className="size-4" /> Completado
             </p>
           ) : showProgress && progressPct !== null ? (
             <div className="mt-1 flex flex-col gap-1">
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-soft">
-                <div className="h-full rounded-full bg-ochre-500" style={{ width: `${progressPct}%` }} />
+              <div className={`w-full ${progressTrack}`}>
+                <div className={progressBar} style={{ width: `${progressPct}%` }} />
               </div>
               <p className="text-xs text-faint">
                 {positionLabel ?? "0:00"} de {totalLabel ?? "duración desconocida"}

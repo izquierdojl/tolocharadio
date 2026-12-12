@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { fetchPodcastLists } from "../../lib/api.js";
 import { createListWithEpisode, toggleEpisodeInList } from "../../lib/podcastLists.js";
 import type { PodcastListSummary } from "../../lib/types.js";
+import { menuItem, menuPanel } from "../uiClasses.js";
 
 interface AddToListPanelProps {
   /** `undefined` mientras se cargan. */
@@ -38,9 +39,9 @@ export function AddToListPanel({
   return (
     <>
       {failed ? (
-        <p className="px-2.5 py-2 text-sm text-rose-400">No se pudieron cargar las listas</p>
+        <p className="px-2.5 py-2 text-sm text-danger-text">No se pudieron cargar las listas</p>
       ) : visibleLists === undefined ? (
-        <p className="px-2.5 py-2 text-sm text-faint">Cargando…</p>
+        <p className="px-2.5 py-2 text-sm text-faint" role="status">Cargando…</p>
       ) : visibleLists.length === 0 ? (
         <p className="px-2.5 py-2 text-sm text-muted">Todavía no tienes listas</p>
       ) : (
@@ -53,12 +54,12 @@ export function AddToListPanel({
               aria-checked={Boolean(list.containsEpisode)}
               onClick={() => onToggle(list)}
               disabled={disabled}
-              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm text-foreground transition hover:bg-surface-soft disabled:opacity-50"
+              className={`${menuItem} disabled:opacity-50`}
             >
               <Check
-                className={`size-4 shrink-0 text-moss-400 ${list.containsEpisode ? "" : "invisible"}`}
+                className={`size-4 shrink-0 text-success-text ${list.containsEpisode ? "" : "invisible"}`}
               />
-              <span className="truncate">{list.name}</span>
+              <span className="truncate" title={list.name}>{list.name}</span>
             </button>
           ))}
         </div>
@@ -70,7 +71,7 @@ export function AddToListPanel({
           maxLength={100}
           placeholder="Nueva lista"
           aria-label="Nombre de la nueva lista"
-          className="min-w-0 flex-1 rounded-lg border border-line-strong bg-surface-soft px-2 py-1 text-sm text-foreground focus:border-pine-500 focus:outline-none"
+          className="min-w-0 flex-1 rounded-lg border border-line-strong bg-surface-soft px-2 py-1 text-sm text-foreground focus:border-pine-500"
         />
         <button
           type="submit"
@@ -129,7 +130,7 @@ export function AddToListMenu({ episodeId, direction = "down" }: AddToListMenuPr
         aria-expanded={open}
         aria-label="Añadir a lista"
         title="Añadir a lista"
-        className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-muted transition hover:bg-surface-soft hover:text-foreground"
+        className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 py-1 text-xs text-muted transition hover:bg-surface-soft hover:text-foreground"
       >
         <ListVideo className="size-4" />
         <span className="hidden sm:inline">A lista</span>
@@ -164,9 +165,7 @@ function AddToListDropdown({ episodeId, direction }: Required<AddToListMenuProps
     <div
       role="menu"
       aria-label="Añadir a lista"
-      className={`absolute right-0 z-20 w-60 rounded-xl border border-line bg-surface-raised p-1 shadow-xl shadow-black/30 ${
-        direction === "up" ? "bottom-full mb-1" : "top-full mt-1"
-      }`}
+      className={`${menuPanel} w-60 ${direction === "up" ? "bottom-full mb-1" : "top-full mt-1"}`}
     >
       <AddToListPanel
         lists={listsQuery.data?.lists}

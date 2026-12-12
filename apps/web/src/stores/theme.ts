@@ -31,7 +31,10 @@ function writeStoredTheme(theme: UserTheme): void {
 }
 
 function applyDocumentTheme(theme: UserTheme): void {
+  if (typeof document === "undefined") return;
   document.documentElement.dataset.theme = theme;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  meta?.setAttribute("content", theme === "dark" ? "#0f1a12" : "#eef3ef");
 }
 
 export function getInitialTheme(): UserTheme {
@@ -65,3 +68,6 @@ export const useThemeStore = create<ThemeState>((set, get) => ({
     }
   },
 }));
+
+// Sincroniza el `theme-color` del navegador con el tema inicial (dataset + meta).
+applyDocumentTheme(getInitialTheme());
