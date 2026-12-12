@@ -101,7 +101,7 @@ describe("Detalle de una lista", () => {
   it("muestra los episodios en orden, reordenables y con «quitar de la lista»", () => {
     const html = renderDetail([episode(1, "Alfa"), episode(2, "Beta")]);
     expect(html.indexOf("Alfa")).toBeLessThan(html.indexOf("Beta"));
-    expect(html).toContain('aria-label="Reordenar episodio"');
+    expect(html).toContain('aria-label="Reordenar Alfa"');
     expect(html).toContain('aria-label="Quitar de la lista"');
     expect(html).not.toContain("Quitar de la cola");
     expect(buttonOf(html, "Reproducir lista")).not.toContain("disabled=");

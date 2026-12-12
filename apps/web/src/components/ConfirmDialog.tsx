@@ -1,4 +1,6 @@
-import { useEffect, useId, useRef } from "react";
+import { useId, useRef } from "react";
+import { useDialogFocusTrap } from "../hooks/useDialogFocusTrap.js";
+import { btnDanger, btnPrimary, btnSecondary } from "./uiClasses.js";
 
 interface ConfirmDialogProps {
   open: boolean;
@@ -24,25 +26,12 @@ export function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   const titleId = useId();
-  const cancelRef = useRef<HTMLButtonElement>(null);
+  const descriptionId = useId();
+  const panelRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    cancelRef.current?.focus();
-  }, [open]);
-
-  useEffect(() => {
-    if (!open) return;
-
-    function handleKeyDown(event: KeyboardEvent): void {
-      if (event.key === "Escape" && !pending) {
-        onCancel();
-      }
-    }
-
-    document.addEventListener("keydown", handleKeyDown);
-    return () => document.removeEventListener("keydown", handleKeyDown);
-  }, [open, pending, onCancel]);
+  useDialogFocusTrap(panelRef, open, () => {
+    if (!pending) onCancel();
+  });
 
   if (!open) return null;
 
@@ -52,22 +41,25 @@ export function ConfirmDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
+      aria-describedby={descriptionId}
       onClick={(event) => {
         if (event.target === event.currentTarget && !pending) onCancel();
       }}
     >
-      <div className="dialog-pop-enter w-full max-w-sm rounded-2xl border border-line bg-surface-raised p-5 shadow-2xl shadow-black/40">
+      <div
+        ref={panelRef}
+        className="dialog-pop-enter w-full max-w-sm rounded-2xl border border-line bg-surface-raised p-5 shadow-2xl shadow-black/40"
+      >
         <h2 id={titleId} className="text-lg font-semibold text-foreground">
           {title}
         </h2>
-        <p className="mt-2 text-sm text-muted">{description}</p>
+        <p id={descriptionId} className="mt-2 text-sm text-muted">{description}</p>
         <div className="mt-5 flex justify-end gap-2">
           <button
-            ref={cancelRef}
             type="button"
             onClick={onCancel}
             disabled={pending}
-            className="rounded-lg border border-line-strong px-3 py-1.5 text-sm text-foreground transition-all duration-150 active:scale-95 hover:border-pine-500 hover:bg-surface-soft disabled:opacity-50"
+            className={btnSecondary}
           >
             {cancelLabel}
           </button>
@@ -75,9 +67,7 @@ export function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={pending}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium text-white transition-all duration-150 active:scale-95 disabled:opacity-50 ${
-              destructive ? "bg-rose-600 hover:bg-rose-500" : "bg-pine-600 hover:bg-pine-500"
-            }`}
+            className={destructive ? btnDanger : btnPrimary}
           >
             {pending ? "Procesando…" : confirmLabel}
           </button>

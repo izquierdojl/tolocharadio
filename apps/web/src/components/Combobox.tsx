@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { inputClass } from "./uiClasses.js";
 
 const MAX_VISIBLE = 300;
 
@@ -9,11 +10,13 @@ interface ComboboxProps {
   onChange: (value: string) => void;
   options: string[];
   placeholder?: string;
+  /** Etiqueta accesible del input cuando no hay un `<label>` visible asociado. */
+  ariaLabel?: string;
   className?: string;
   onEnter?: () => void;
 }
 
-export function Combobox({ id, value, onChange, options, placeholder, className, onEnter }: ComboboxProps) {
+export function Combobox({ id, value, onChange, options, placeholder, ariaLabel, className, onEnter }: ComboboxProps) {
   const [open, setOpen] = useState(false);
   const [highlight, setHighlight] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -83,6 +86,7 @@ export function Combobox({ id, value, onChange, options, placeholder, className,
         id={id}
         role="combobox"
         aria-expanded={open}
+        aria-label={ariaLabel}
         aria-controls={listId}
         aria-autocomplete="list"
         aria-activedescendant={activeDescendant}
@@ -94,7 +98,7 @@ export function Combobox({ id, value, onChange, options, placeholder, className,
         }}
         onKeyDown={handleKeyDown}
         placeholder={placeholder}
-        className="w-full rounded-lg border border-line-strong bg-surface py-2.5 pl-3 pr-9 text-sm text-foreground placeholder:text-faint focus:border-pine-500 focus:outline-none"
+        className={`${inputClass} pr-9`}
       />
       <ChevronDown
         className={`pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-faint transition-transform ${open ? "rotate-180" : ""}`}
@@ -116,7 +120,7 @@ export function Combobox({ id, value, onChange, options, placeholder, className,
                     key={option}
                     id={`${id}-option-${index}`}
                     role="option"
-                    aria-selected={selected || index === highlight}
+                    aria-selected={selected}
                     onMouseEnter={() => setHighlight(index)}
                     onMouseDown={(event) => event.preventDefault()}
                     onClick={() => select(option)}

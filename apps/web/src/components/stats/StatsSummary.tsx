@@ -1,10 +1,13 @@
-import { Clock3, Disc3, Flame } from "lucide-react";
+import { Clock3, Disc3, Flame, TriangleAlert } from "lucide-react";
 import { useStatsTimeline, useStatsTop } from "../../hooks/useStats.js";
 import {
   formatDurationMs,
   formatFullDay,
   type StatsRange,
 } from "../../lib/stats.js";
+import { EmptyState } from "../EmptyState.js";
+import { Skeleton } from "../Skeleton.js";
+import { btnRetry } from "../uiClasses.js";
 
 interface StatsSummaryProps {
   range: StatsRange;
@@ -28,8 +31,8 @@ function Card({
       </span>
       <div className="flex min-w-0 flex-col">
         <span className="text-xs text-muted">{label}</span>
-        <span className="truncate text-lg font-semibold text-foreground">{value}</span>
-        {hint ? <span className="truncate text-xs text-faint">{hint}</span> : null}
+        <span className="truncate text-lg font-semibold text-foreground" title={value}>{value}</span>
+        {hint ? <span className="truncate text-xs text-faint" title={hint}>{hint}</span> : null}
       </div>
     </div>
   );
@@ -42,23 +45,38 @@ export function StatsSummary({ range }: StatsSummaryProps) {
   const isError = top.isError || timeline.isError;
 
   if (isLoading) {
-    return <p className="py-4 text-center text-sm text-faint">Cargando resumen…</p>;
+    return (
+      <div role="status">
+        <span className="sr-only">Cargando resumen…</span>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <Skeleton className="h-20 w-full rounded-2xl" />
+          <Skeleton className="h-20 w-full rounded-2xl" />
+          <Skeleton className="h-20 w-full rounded-2xl" />
+        </div>
+      </div>
+    );
   }
   if (isError) {
     return (
-      <div className="flex items-center justify-between gap-3 rounded-2xl border border-line bg-surface-raised p-4">
-        <p className="text-sm text-muted">No se pudo cargar el resumen.</p>
-        <button
-          type="button"
-          onClick={() => {
-            void top.refetch();
-            void timeline.refetch();
-          }}
-          className="rounded-lg bg-ochre-500 px-3 py-1.5 text-sm font-medium text-pine-950 hover:bg-ochre-400"
-        >
-          Reintentar
-        </button>
-      </div>
+      <EmptyState
+        variant="error"
+        compact
+        icon={<TriangleAlert className="size-6" />}
+        title="No se pudo cargar el resumen."
+        description="Hubo un problema al recuperar tus estadísticas. Inténtalo de nuevo."
+        action={
+          <button
+            type="button"
+            onClick={() => {
+              void top.refetch();
+              void timeline.refetch();
+            }}
+            className={btnRetry}
+          >
+            Reintentar
+          </button>
+        }
+      />
     );
   }
 
@@ -68,11 +86,12 @@ export function StatsSummary({ range }: StatsSummaryProps) {
 
   if (!best || totalMs <= 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-line-strong bg-surface-soft px-6 py-8 text-center">
-        <p className="text-sm text-muted">
-          Todavía no hay escucha en este periodo. Reproduce una emisora y vuelve aquí.
-        </p>
-      </div>
+      <EmptyState
+        compact
+        icon={<Clock3 className="size-6" />}
+        title="Todavía no hay escucha en este periodo."
+        description="Reproduce una emisora y vuelve aquí."
+      />
     );
   }
 

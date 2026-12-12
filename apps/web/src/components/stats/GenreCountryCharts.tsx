@@ -9,16 +9,8 @@ import {
   Tooltip,
 } from "recharts";
 import { useStatsCountries, useStatsGenres } from "../../hooks/useStats.js";
-import { CHART_COLORS, formatDurationMs, type StatsRange } from "../../lib/stats.js";
+import { CHART_COLORS, TOOLTIP_STYLE, formatDurationMs, type StatsRange } from "../../lib/stats.js";
 import { SectionCard } from "./SectionCard.js";
-
-const tooltipStyle = {
-  backgroundColor: "var(--surface-raised)",
-  border: "1px solid var(--line)",
-  borderRadius: 12,
-  color: "var(--foreground)",
-  fontSize: 13,
-};
 
 export function GenreChart({ range }: { range: StatsRange }) {
   const { data, isLoading, isError, refetch } = useStatsGenres(range, 10);
@@ -47,12 +39,12 @@ export function GenreChart({ range }: { range: StatsRange }) {
                   <Cell key={index} fill={CHART_COLORS[index % CHART_COLORS.length]} />
                 ))}
               </Pie>
-              <Tooltip contentStyle={tooltipStyle} formatter={(value, name) => [formatDurationMs(Number(value)), String(name)]} />
+              <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value, name) => [formatDurationMs(Number(value)), String(name)]} />
             </PieChart>
           ) : (
             <BarChart data={chartData} layout="vertical" margin={{ top: 0, right: 12, bottom: 0, left: 8 }}>
               <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" horizontal={false} />
-              <Tooltip contentStyle={tooltipStyle} formatter={(value) => [formatDurationMs(Number(value)), "Escucha"]} />
+              <Tooltip contentStyle={TOOLTIP_STYLE} formatter={(value) => [formatDurationMs(Number(value)), "Escucha"]} />
               <Bar dataKey="value" name="Escucha" radius={[0, 8, 8, 0]} barSize={16}>
                 {chartData.map((_, index) => (
                   <Cell key={index} fill={CHART_COLORS[index % CHART_COLORS.length]} />
@@ -70,7 +62,7 @@ export function GenreChart({ range }: { range: StatsRange }) {
               style={{ backgroundColor: CHART_COLORS[index % CHART_COLORS.length] }}
               aria-hidden="true"
             />
-            <span className="min-w-0 flex-1 truncate text-foreground">{item.genre}</span>
+            <span className="min-w-0 flex-1 truncate text-foreground" title={item.genre}>{item.genre}</span>
             <span className="shrink-0 text-xs text-muted">{formatDurationMs(item.totalMs)}</span>
           </li>
         ))}
@@ -107,7 +99,7 @@ export function CountryChart({ range }: { range: StatsRange }) {
             </span>
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex items-baseline justify-between gap-2">
-                <span className="truncate text-sm font-medium text-foreground">{item.country}</span>
+                <span className="truncate text-sm font-medium text-foreground" title={item.country}>{item.country}</span>
                 <span className="shrink-0 text-xs text-muted">{formatDurationMs(item.totalMs)}</span>
               </div>
               <div

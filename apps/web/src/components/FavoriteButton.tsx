@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { FavoriteEntry, Station } from "../lib/types.js";
 import { api } from "../lib/api.js";
 import { useAuthStore } from "../stores/auth.js";
+import { overlayIconButton } from "./uiClasses.js";
 
 export interface FavoriteButtonProps {
   station: Station;
@@ -50,9 +51,10 @@ export function FavoriteButton({ station }: FavoriteButtonProps) {
       type="button"
       onClick={() => void toggle()}
       disabled={busy}
-      title={isFavorite ? "Quitar de favoritos" : "Añadir a favoritos"}
-      aria-label={isFavorite ? "Quitar de favoritos" : "Añadir a favoritos"}
-      className={`flex size-9 items-center justify-center rounded-full backdrop-blur transition-transform duration-150 active:scale-95 ${
+      title={isFavorite ? `Quitar ${station.name} de favoritos` : `Añadir ${station.name} a favoritos`}
+      aria-label={isFavorite ? `Quitar ${station.name} de favoritos` : `Añadir ${station.name} a favoritos`}
+      aria-pressed={isFavorite}
+      className={`${overlayIconButton} ${
         isFavorite
           ? "bg-ochre-500 text-pine-950"
           : "bg-black/40 text-pine-100 hover:bg-ochre-500 hover:text-pine-950"

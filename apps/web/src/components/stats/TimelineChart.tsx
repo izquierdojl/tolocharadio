@@ -1,6 +1,7 @@
 import { Area, AreaChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { useStatsTimeline } from "../../hooks/useStats.js";
 import {
+  TOOLTIP_STYLE,
   formatAxisDuration,
   formatBucketLabel,
   formatDurationMs,
@@ -42,6 +43,17 @@ export function TimelineChartView({
     label: formatBucketLabel(item.bucket, granularity),
   }));
   const isEmpty = !isLoading && !isError && items.every((item) => item.totalMs === 0);
+  const peak = items.reduce<StatsTimelineEntry | undefined>(
+    (best, item) => (!best || item.totalMs > best.totalMs ? item : best),
+    undefined,
+  );
+  const withListening = items.filter((item) => item.totalMs > 0);
+  const minimum = withListening.reduce<StatsTimelineEntry | undefined>(
+    (worst, item) => (!worst || item.totalMs < worst.totalMs ? item : worst),
+    undefined,
+  );
+  const recent = items[items.length - 1];
+  const totalMs = items.reduce((acc, item) => acc + item.totalMs, 0);
 
   return (
     <SectionCard
@@ -54,7 +66,8 @@ export function TimelineChartView({
       emptyDescription={emptyDescription}
       onRetry={onRetry}
     >
-      <div className="h-64 w-full" role="img" aria-label={`Evolución por ${granularity}`}>
+      <>
+        <div className="h-64 w-full" role="img" aria-label="Evolución de la escucha">
         <ResponsiveContainer width="100%" height="100%">
           <AreaChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: -8 }}>
             <CartesianGrid stroke="var(--line)" strokeDasharray="3 3" vertical={false} />
@@ -73,13 +86,7 @@ export function TimelineChartView({
               width={56}
             />
             <Tooltip
-              contentStyle={{
-                backgroundColor: "var(--surface-raised)",
-                border: "1px solid var(--line)",
-                borderRadius: 12,
-                color: "var(--foreground)",
-                fontSize: 13,
-              }}
+              contentStyle={TOOLTIP_STYLE}
               labelFormatter={(_label, payload) => {
                 const bucket = (payload?.[0]?.payload as { bucket?: string } | undefined)?.bucket;
                 return bucket ? formatFullDay(bucket) : String(_label);
@@ -98,7 +105,49 @@ export function TimelineChartView({
             />
           </AreaChart>
         </ResponsiveContainer>
-      </div>
+        </div>
+        <ul className="flex flex-col gap-1.5">
+          {peak ? (
+            <li className="flex items-baseline justify-between gap-2 text-sm">
+              <span
+                className="truncate text-foreground"
+                title={`Máximo: ${formatBucketLabel(peak.bucket, granularity)}`}
+              >
+                Máximo: {formatBucketLabel(peak.bucket, granularity)}
+              </span>
+              <span className="shrink-0 text-xs text-muted">{formatDurationMs(peak.totalMs)}</span>
+            </li>
+          ) : null}
+          {minimum && peak && minimum.bucket !== peak.bucket ? (
+            <li className="flex items-baseline justify-between gap-2 text-sm">
+              <span
+                className="truncate text-foreground"
+                title={`Mínimo con escucha: ${formatBucketLabel(minimum.bucket, granularity)}`}
+              >
+                Mínimo con escucha: {formatBucketLabel(minimum.bucket, granularity)}
+              </span>
+              <span className="shrink-0 text-xs text-muted">{formatDurationMs(minimum.totalMs)}</span>
+            </li>
+          ) : null}
+          {recent && items.length > 1 ? (
+            <li className="flex items-baseline justify-between gap-2 text-sm">
+              <span
+                className="truncate text-foreground"
+                title={`Último periodo: ${formatBucketLabel(recent.bucket, granularity)}`}
+              >
+                Último periodo: {formatBucketLabel(recent.bucket, granularity)}
+              </span>
+              <span className="shrink-0 text-xs text-muted">{formatDurationMs(recent.totalMs)}</span>
+            </li>
+          ) : null}
+          <li className="flex items-baseline justify-between gap-2 text-sm">
+            <span className="truncate text-foreground" title="Total del periodo">
+              Total del periodo
+            </span>
+            <span className="shrink-0 text-xs text-muted">{formatDurationMs(totalMs)}</span>
+          </li>
+        </ul>
+      </>
     </SectionCard>
   );
 }

@@ -7,6 +7,7 @@ import {
   isPodcastActivityStale,
 } from "../../lib/podcastFormat.js";
 import { PodcastCover } from "./PodcastCover.js";
+import { badge, btnPrimary } from "../uiClasses.js";
 
 export function PodcastSearchResultCard({
   result,
@@ -30,8 +31,8 @@ export function PodcastSearchResultCard({
         <PodcastCover src={result.imageUrl} alt={result.title} className="size-full" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h3 className="truncate font-semibold text-foreground">{result.title}</h3>
-        <p className="truncate text-xs text-muted">{result.author ?? "Podcast"}</p>
+        <h3 className="truncate font-semibold text-foreground" title={result.title}>{result.title}</h3>
+        <p className="truncate text-xs text-muted" title={result.author ?? "Podcast"}>{result.author ?? "Podcast"}</p>
         {result.description ? (
           <p className="line-clamp-2 text-sm text-muted">{result.description}</p>
         ) : null}
@@ -41,7 +42,7 @@ export function PodcastSearchResultCard({
               <span
                 className={
                   stale
-                    ? "inline-flex items-center gap-1 text-ochre-300"
+                    ? "inline-flex items-center gap-1 text-brand"
                     : "inline-flex items-center gap-1"
                 }
               >
@@ -56,12 +57,12 @@ export function PodcastSearchResultCard({
               </span>
             ) : null}
             {frequency ? (
-              <span className="rounded-full bg-pine-800 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-pine-300">
+              <span className={badge}>
                 {frequency}
               </span>
             ) : null}
             {stale ? (
-              <span className="rounded-full bg-ochre-500/15 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-ochre-300">
+              <span className="rounded-full bg-ochre-500/15 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-brand">
                 Sin actividad reciente
               </span>
             ) : null}
@@ -69,10 +70,7 @@ export function PodcastSearchResultCard({
         ) : null}
         <div className="mt-auto flex items-center gap-2">
           {result.categories.slice(0, 2).map((category) => (
-            <span
-              key={category}
-              className="rounded-full bg-pine-800 px-2 py-0.5 text-[10px] uppercase tracking-wide text-pine-300"
-            >
+            <span key={category} className={badge}>
               {category}
             </span>
           ))}
@@ -80,7 +78,7 @@ export function PodcastSearchResultCard({
             type="button"
             onClick={() => onSubscribe(result.feedUrl)}
             disabled={pending}
-            className="ml-auto inline-flex items-center gap-1 rounded-lg bg-pine-600 px-3 py-1.5 text-xs font-medium text-white transition hover:bg-pine-500 disabled:opacity-50"
+            className={`ml-auto ${btnPrimary}`}
           >
             <Rss className="size-3.5" />
             Suscribirse

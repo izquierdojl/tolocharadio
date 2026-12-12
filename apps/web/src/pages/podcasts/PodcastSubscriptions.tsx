@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { Compass, Download, Rss } from "lucide-react";
+import { AlertTriangle, Compass, Download, Rss, SearchX } from "lucide-react";
 import { toast } from "sonner";
 import {
   fetchPodcastOpml,
@@ -17,6 +17,8 @@ import {
 } from "../../components/podcasts/SubscriptionSearchBar.js";
 import { ConfirmDialog } from "../../components/ConfirmDialog.js";
 import { EmptyState } from "../../components/EmptyState.js";
+import { RowSkeleton } from "../../components/Skeleton.js";
+import { btnPrimary, btnRetry, btnSecondary, selectClass } from "../../components/uiClasses.js";
 import { filterByTitle } from "../../lib/textMatch.js";
 import type { PodcastSummary } from "../../lib/types.js";
 import {
@@ -118,7 +120,7 @@ export function PodcastSubscriptions() {
                 if (isSubscriptionSortOrder(event.target.value)) setSortOrder(event.target.value);
               }}
               aria-label="Ordenar por"
-              className="rounded-lg border border-line-strong bg-surface-raised px-2 py-1.5 text-sm text-foreground transition hover:border-pine-500"
+              className={selectClass}
             >
               {SUBSCRIPTION_SORT_OPTIONS.map((option) => (
                 <option key={option.value} value={option.value}>
@@ -129,7 +131,7 @@ export function PodcastSubscriptions() {
           </label>
           <Link
             to="/podcasts/descubrir"
-            className="inline-flex items-center gap-1.5 rounded-lg bg-pine-600 px-3 py-1.5 text-sm font-medium text-white transition hover:bg-pine-500"
+            className={btnPrimary}
           >
             <Compass className="size-4" />
             Descubrir
@@ -138,7 +140,7 @@ export function PodcastSubscriptions() {
             type="button"
             onClick={() => exportMutation.mutate()}
             disabled={exportMutation.isPending || items.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-sm text-foreground transition hover:border-pine-500 disabled:opacity-50"
+            className={btnSecondary}
           >
             <Download className="size-4" />
             Exportar OPML
@@ -160,17 +162,39 @@ export function PodcastSubscriptions() {
             Episodios para “{submittedEpisodeTerm}”
           </h2>
           {episodeSearchQuery.isLoading ? (
-            <p className="text-sm text-faint">Buscando episodios…</p>
+            <div role="status">
+              <span className="sr-only">Buscando episodios…</span>
+              <div className="grid gap-2 xl:grid-cols-2" aria-hidden="true">
+                <RowSkeleton />
+                <RowSkeleton />
+              </div>
+            </div>
           ) : episodeSearchQuery.isError ? (
-            <p className="text-sm text-rose-400">
-              {episodeSearchQuery.error instanceof Error
-                ? episodeSearchQuery.error.message
-                : "No se pudo buscar episodios"}
-            </p>
+            <EmptyState
+              variant="error"
+              icon={<AlertTriangle className="size-7" />}
+              title="No se pudieron buscar episodios"
+              description={
+                episodeSearchQuery.error instanceof Error
+                  ? episodeSearchQuery.error.message
+                  : "No se pudo buscar episodios"
+              }
+              action={
+                <button
+                  type="button"
+                  onClick={() => void episodeSearchQuery.refetch()}
+                  className={btnRetry}
+                >
+                  Reintentar
+                </button>
+              }
+            />
           ) : episodeSearchQuery.data?.items.length === 0 ? (
-            <p className="text-sm text-muted">
-              Sin resultados. Prueba con otro título o busca en el directorio.
-            </p>
+            <EmptyState
+              icon={<SearchX className="size-7" />}
+              title="Sin resultados"
+              description="Prueba con otro título o busca en el directorio."
+            />
           ) : (
             <div className="grid gap-2 xl:grid-cols-2">
               {episodeSearchQuery.data?.items.map((item) => (
@@ -185,13 +209,35 @@ export function PodcastSubscriptions() {
           )}
         </section>
       ) : subscriptionsQuery.isLoading ? (
-        <p className="py-10 text-center text-faint">Cargando suscripciones…</p>
+        <div role="status">
+          <span className="sr-only">Cargando suscripciones…</span>
+          <div className="flex flex-col gap-2" aria-hidden="true">
+            <RowSkeleton />
+            <RowSkeleton />
+            <RowSkeleton />
+            <RowSkeleton />
+          </div>
+        </div>
       ) : subscriptionsQuery.isError ? (
-        <p className="text-sm text-rose-400">
-          {subscriptionsQuery.error instanceof Error
-            ? subscriptionsQuery.error.message
-            : "No se pudieron cargar las suscripciones"}
-        </p>
+        <EmptyState
+          variant="error"
+          icon={<AlertTriangle className="size-7" />}
+          title="No se pudieron cargar las suscripciones"
+          description={
+            subscriptionsQuery.error instanceof Error
+              ? subscriptionsQuery.error.message
+              : "No se pudieron cargar las suscripciones"
+          }
+          action={
+            <button
+              type="button"
+              onClick={() => void subscriptionsQuery.refetch()}
+              className={btnRetry}
+            >
+              Reintentar
+            </button>
+          }
+        />
       ) : (rawItems ?? []).length === 0 ? (
         <EmptyState
           icon={<Rss className="size-7" />}
@@ -200,7 +246,7 @@ export function PodcastSubscriptions() {
           action={
             <Link
               to="/podcasts/descubrir"
-              className="inline-flex items-center gap-2 rounded-lg bg-pine-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-pine-500"
+              className={btnPrimary}
             >
               <Compass className="size-4" />
               Descubrir podcasts
@@ -208,9 +254,11 @@ export function PodcastSubscriptions() {
           }
         />
       ) : items.length === 0 ? (
-        <p className="py-10 text-center text-sm text-muted">
-          No hay suscripciones que coincidan con «{term.trim()}».
-        </p>
+        <EmptyState
+          icon={<SearchX className="size-7" />}
+          title="Sin resultados"
+          description={`No hay suscripciones que coincidan con «${term.trim()}».`}
+        />
       ) : (
         <PodcastList
           podcasts={items}
@@ -219,7 +267,7 @@ export function PodcastSubscriptions() {
               type="button"
               onClick={() => setPendingUnsubscribe(podcast)}
               disabled={unsubscribeMutation.isPending}
-              className="rounded-lg px-2 py-1 text-[10px] uppercase tracking-wide text-muted transition hover:bg-surface-soft hover:text-rose-400 disabled:opacity-50"
+              className="inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-xs uppercase tracking-wide text-muted transition hover:bg-surface-soft hover:text-danger-text disabled:opacity-50"
             >
               Cancelar
             </button>

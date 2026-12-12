@@ -29,7 +29,7 @@
   --color-moss-400: #b4c47e;
   --color-moss-300: #cfdaa2;
 
-  --font-sans: "Inter", "Segoe UI", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, ui-sans-serif, sans-serif;
 
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
@@ -42,6 +42,9 @@
   --color-line-strong: var(--line-strong);
   --color-brand: var(--brand);
   --color-mountain: var(--mountain);
+  --color-danger: var(--danger);
+  --color-danger-text: var(--danger-text);
+  --color-success-text: var(--success-text);
 }
 
 :root,
@@ -52,9 +55,13 @@
   --surface-raised: var(--color-pine-900);
   --surface-soft: rgb(15 26 18 / 0.5);
   --foreground: var(--color-pine-100);
-  --muted: var(--color-pine-400);
+  --muted: #74a288;
   --soft: var(--color-pine-300);
-  --faint: var(--color-pine-500);
+  --faint: var(--color-pine-400);
+
+  --danger: #be123c;
+  --danger-text: #fb7185;
+  --success-text: #b4c47e;
   --line: var(--color-pine-800);
   --line-strong: var(--color-pine-700);
 
@@ -93,8 +100,12 @@
   --line: #d9e4dc;
   --line-strong: #c4d4c9;
 
-  --brand: var(--color-ochre-600);
+  --brand: var(--color-ochre-700);
   --mountain: #b4c9b9;
+
+  --danger: #be123c;
+  --danger-text: #be123c;
+  --success-text: #33603f;
 
   --emblem-badge-a: #e3ece5;
   --emblem-badge-b: #c8dbce;
@@ -119,6 +130,18 @@ html,
 body,
 #root {
   height: 100%;
+}
+
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background-color: var(--color-ochre-500);
+    color: var(--color-pine-950);
+  }
 }
 
 body {
@@ -233,8 +256,16 @@ body {
   .slide-up-enter,
   .fade-slide-enter,
   .dialog-pop-enter,
-  .eq-bar {
+  .eq-bar,
+  .animate-spin,
+  .animate-pulse {
     animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
   }
 }
 

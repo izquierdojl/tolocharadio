@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ArrowLeft } from "lucide-react";
+import { AlertTriangle, ArrowLeft } from "lucide-react";
 import { toast } from "sonner";
 import { fetchPodcastList, removeEpisodeFromList, reorderPodcastList } from "../../lib/api.js";
 import { reorderErrorMessage } from "../../lib/podcastLists.js";
@@ -12,6 +12,9 @@ import { SmartListFormDialog } from "../../components/podcasts/SmartListFormDial
 import { ListDetailView } from "../../components/podcasts/PodcastListViews.js";
 import { usePodcastListActions } from "../../components/podcasts/usePodcastListActions.js";
 import { usePodcastSummaries } from "../../components/podcasts/usePodcastSummaries.js";
+import { EmptyState } from "../../components/EmptyState.js";
+import { RowSkeleton } from "../../components/Skeleton.js";
+import { btnRetry } from "../../components/uiClasses.js";
 
 export function PodcastListShow() {
   const listId = Number(useParams().listId);
@@ -79,11 +82,28 @@ export function PodcastListShow() {
       </Link>
 
       {listQuery.isLoading ? (
-        <p className="py-10 text-center text-faint">Cargando lista…</p>
+        <div role="status">
+          <span className="sr-only">Cargando lista…</span>
+          <div className="flex flex-col gap-2" aria-hidden="true">
+            <RowSkeleton />
+            <RowSkeleton />
+            <RowSkeleton />
+          </div>
+        </div>
       ) : !list ? (
-        <p className="text-sm text-rose-400">
-          {listQuery.error instanceof Error ? listQuery.error.message : "No se pudo cargar la lista"}
-        </p>
+        <EmptyState
+          variant="error"
+          icon={<AlertTriangle className="size-7" />}
+          title="No se pudo cargar la lista"
+          description={
+            listQuery.error instanceof Error ? listQuery.error.message : "No se pudo cargar la lista"
+          }
+          action={
+            <button type="button" onClick={() => void listQuery.refetch()} className={btnRetry}>
+              Reintentar
+            </button>
+          }
+        />
       ) : (
         <ListDetailView
           list={list}

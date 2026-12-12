@@ -1,12 +1,14 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { ArrowLeft, Heart } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Heart, SearchX } from "lucide-react";
 import { fetchPodcastFavorites } from "../../lib/api.js";
 import { EpisodeRow } from "../../components/podcasts/EpisodeRow.js";
 import { usePodcastSummaries } from "../../components/podcasts/usePodcastSummaries.js";
 import { EmptyState } from "../../components/EmptyState.js";
 import { SearchInput } from "../../components/SearchInput.js";
+import { RowSkeleton } from "../../components/Skeleton.js";
+import { btnPrimary, btnRetry } from "../../components/uiClasses.js";
 import { filterByTitle } from "../../lib/textMatch.js";
 
 export function PodcastFavorites() {
@@ -43,17 +45,37 @@ export function PodcastFavorites() {
       />
 
       {favoritesQuery.isLoading ? (
-        <p className="py-10 text-center text-faint">Cargando favoritos…</p>
+        <div role="status">
+          <span className="sr-only">Cargando favoritos…</span>
+          <div className="grid gap-2 xl:grid-cols-2" aria-hidden="true">
+            <RowSkeleton />
+            <RowSkeleton />
+            <RowSkeleton />
+            <RowSkeleton />
+          </div>
+        </div>
       ) : favoritesQuery.isError ? (
-        <p className="text-sm text-rose-400">
-          {favoritesQuery.error instanceof Error
-            ? favoritesQuery.error.message
-            : "No se pudieron cargar los favoritos"}
-        </p>
+        <EmptyState
+          variant="error"
+          icon={<AlertTriangle className="size-7" />}
+          title="No se pudieron cargar los favoritos"
+          description={
+            favoritesQuery.error instanceof Error
+              ? favoritesQuery.error.message
+              : "No se pudieron cargar los favoritos"
+          }
+          action={
+            <button type="button" onClick={() => void favoritesQuery.refetch()} className={btnRetry}>
+              Reintentar
+            </button>
+          }
+        />
       ) : items.length === 0 && term.trim() ? (
-        <p className="py-10 text-center text-sm text-muted">
-          No hay episodios favoritos que coincidan con «{term.trim()}».
-        </p>
+        <EmptyState
+          icon={<SearchX className="size-7" />}
+          title="Sin resultados"
+          description={`No hay episodios favoritos que coincidan con «${term.trim()}».`}
+        />
       ) : items.length === 0 ? (
         <EmptyState
           icon={<Heart className="size-7" />}
@@ -62,7 +84,7 @@ export function PodcastFavorites() {
           action={
             <Link
               to="/podcasts/descubrir"
-              className="inline-flex items-center gap-2 rounded-lg bg-pine-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-pine-500"
+              className={btnPrimary}
             >
               Descubrir podcasts
             </Link>

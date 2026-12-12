@@ -1,10 +1,11 @@
-import { Loader2 } from "lucide-react";
+import { AlertTriangle, Podcast as PodcastIcon } from "lucide-react";
 import { TOP_COUNTRIES, TOP_GENRES } from "../../lib/topCharts.js";
 import type { PodcastSearchResult } from "../../lib/types.js";
 import { PodcastSearchResultCard } from "./PodcastSearchResultCard.js";
+import { EmptyState } from "../EmptyState.js";
+import { RowSkeleton } from "../Skeleton.js";
+import { btnRetry, selectClass } from "../uiClasses.js";
 
-const selectClass =
-  "rounded-lg border border-line-strong bg-surface px-2.5 py-1.5 text-sm text-foreground focus:border-pine-500 focus:outline-none";
 
 interface TopPodcastsSectionProps {
   country: string;
@@ -67,29 +68,37 @@ export function TopPodcastsSection({
       </div>
 
       {genreUnavailable ? (
-        <p className="text-xs text-ochre-300" role="status">
+        <p className="text-xs text-brand" role="status">
           El ranking por categoría no está disponible ahora. Mostrando el ranking general.
         </p>
       ) : null}
 
       {loading ? (
-        <p className="inline-flex items-center gap-2 text-sm text-faint">
-          <Loader2 className="size-4 animate-spin" />
-          Cargando ranking…
-        </p>
-      ) : error ? (
-        <div className="flex flex-wrap items-center gap-2">
-          <p className="text-sm text-rose-400">{error}</p>
-          <button
-            type="button"
-            onClick={onRetry}
-            className="rounded-lg border border-line-strong px-3 py-1 text-xs text-foreground transition hover:border-pine-500"
-          >
-            Reintentar
-          </button>
+        <div role="status">
+          <span className="sr-only">Cargando ranking…</span>
+          <div className="grid gap-3 xl:grid-cols-2" aria-hidden="true">
+            <RowSkeleton />
+            <RowSkeleton />
+          </div>
         </div>
+      ) : error ? (
+        <EmptyState
+          variant="error"
+          icon={<AlertTriangle className="size-7" />}
+          title="No se pudo cargar el ranking"
+          description={error}
+          action={
+            <button type="button" onClick={onRetry} className={btnRetry}>
+              Reintentar
+            </button>
+          }
+        />
       ) : items && items.length === 0 ? (
-        <p className="text-sm text-muted">No hay ranking disponible para esta selección.</p>
+        <EmptyState
+          icon={<PodcastIcon className="size-7" />}
+          title="Sin ranking"
+          description="No hay ranking disponible para esta selección."
+        />
       ) : (
         <div className="grid gap-3 xl:grid-cols-2">
           {items?.map((result, index) => (

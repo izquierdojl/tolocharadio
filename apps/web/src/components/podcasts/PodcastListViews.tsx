@@ -4,6 +4,7 @@ import { summarizeSmartListRules } from "../../lib/smartLists.js";
 import type { PodcastList, PodcastListSummary, PodcastSummary } from "../../lib/types.js";
 import { EmptyState } from "../EmptyState.js";
 import { SortableEpisodeList } from "./QueuePanel.js";
+import { btnPrimary, btnSecondary } from "../uiClasses.js";
 
 const iconButton =
   "inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-surface-soft hover:text-foreground";
@@ -37,18 +38,21 @@ export function ListCards({ lists, onEdit, onDelete }: ListCardsProps) {
           className="flex items-center gap-2 rounded-xl border border-line bg-surface-raised p-3 transition hover:border-pine-600"
         >
           <Link to={`/podcasts/listas/${list.id}`} className="min-w-0 flex-1">
-            <h2 className="truncate font-semibold text-foreground">{list.name}</h2>
-            <p className="truncate text-xs text-faint">{episodeCountLabel(list.episodeCount)}</p>
+            <h2 className="truncate font-semibold text-foreground" title={list.name}>{list.name}</h2>
+            <p className="truncate text-xs text-faint" title={episodeCountLabel(list.episodeCount)}>{episodeCountLabel(list.episodeCount)}</p>
             {list.kind === "smart" && list.rules ? (
-              <p className="inline-flex max-w-full items-center gap-1 truncate text-xs text-ochre-300">
+              <p
+                className="inline-flex max-w-full items-center gap-1 truncate text-xs text-brand"
+                title={`Inteligente · ${summarizeSmartListRules(list.rules)}`}
+              >
                 <Sparkles className="size-3.5 shrink-0" />
-                <span className="truncate">
+                <span className="truncate" title={`Inteligente · ${summarizeSmartListRules(list.rules)}`}>
                   Inteligente · {summarizeSmartListRules(list.rules)}
                 </span>
               </p>
             ) : null}
             {list.description ? (
-              <p className="truncate text-sm text-muted">{list.description}</p>
+              <p className="truncate text-sm text-muted" title={list.description}>{list.description}</p>
             ) : null}
           </Link>
           <button
@@ -65,7 +69,7 @@ export function ListCards({ lists, onEdit, onDelete }: ListCardsProps) {
             onClick={() => onDelete(list)}
             title="Borrar lista"
             aria-label={`Borrar la lista ${list.name}`}
-            className={`${iconButton} hover:text-rose-400`}
+            className={`${iconButton} hover:text-danger-text`}
           >
             <Trash2 className="size-4" />
           </button>
@@ -104,10 +108,10 @@ export function ListDetailView({
     <>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="truncate text-2xl font-bold tracking-tight text-foreground">{list.name}</h1>
+          <h1 className="truncate text-2xl font-bold tracking-tight text-foreground" title={list.name}>{list.name}</h1>
           <p className="text-sm text-muted">{episodeCountLabel(list.items.length)}</p>
           {smartRules ? (
-            <p className="mt-1 inline-flex max-w-full items-center gap-1 text-sm text-ochre-300">
+            <p className="mt-1 inline-flex max-w-full items-center gap-1 text-sm text-brand">
               <Sparkles className="size-4 shrink-0" />
               <span>
                 Lista inteligente ·{" "}
@@ -123,7 +127,7 @@ export function ListDetailView({
             onClick={onPlay}
             disabled={playPending || list.items.length === 0}
             title="Pone la lista delante de tu cola y la reproduce"
-            className="inline-flex items-center gap-2 rounded-lg bg-pine-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-pine-500 disabled:opacity-50"
+            className={btnPrimary}
           >
             <Play className="size-4" />
             Reproducir lista
@@ -142,7 +146,7 @@ export function ListDetailView({
             onClick={onDelete}
             title="Borrar lista"
             aria-label="Borrar lista"
-            className={`${iconButton} hover:text-rose-400`}
+            className={`${iconButton} hover:text-danger-text`}
           >
             <Trash2 className="size-4" />
           </button>
@@ -159,7 +163,7 @@ export function ListDetailView({
               <button
                 type="button"
                 onClick={onEdit}
-                className="inline-flex items-center gap-2 rounded-lg border border-line-strong px-4 py-2 text-sm text-foreground transition hover:bg-surface-soft"
+                className={btnSecondary}
               >
                 Editar las reglas
               </button>
@@ -173,7 +177,7 @@ export function ListDetailView({
             action={
               <Link
                 to="/podcasts/suscripciones"
-                className="inline-flex items-center gap-2 rounded-lg border border-line-strong px-4 py-2 text-sm text-foreground transition hover:bg-surface-soft"
+                className={btnSecondary}
               >
                 Ir a mis suscripciones
               </Link>

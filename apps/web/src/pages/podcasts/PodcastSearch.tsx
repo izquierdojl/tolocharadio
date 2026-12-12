@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
-import { Download, Loader2, Rss, Search, Upload, X } from "lucide-react";
+import { AlertTriangle, Download, Loader2, Rss, Search, SearchX, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import {
   bulkSubscribePodcasts,
@@ -17,9 +17,9 @@ import { runOpmlImport } from "../../lib/opmlImport.js";
 import { PodcastSearchResultCard } from "../../components/podcasts/PodcastSearchResultCard.js";
 import { TopPodcastsSection } from "../../components/podcasts/TopPodcastsSection.js";
 import { useTopChartsStore } from "../../stores/topCharts.js";
-
-const inputClass =
-  "w-full rounded-lg border border-line-strong bg-surface px-3 py-2.5 text-sm text-foreground placeholder:text-faint focus:border-pine-500 focus:outline-none";
+import { EmptyState } from "../../components/EmptyState.js";
+import { RowSkeleton } from "../../components/Skeleton.js";
+import { btnPrimary, btnRetry, btnSecondary, inputClass, progressBar, progressTrack } from "../../components/uiClasses.js";
 
 interface OpmlImportState {
   status: "importing" | "done";
@@ -271,14 +271,14 @@ export function PodcastSearch() {
             <button
               type="submit"
               disabled={provider === "none" || !term.trim()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-pine-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-pine-500 disabled:opacity-50"
+              className={btnPrimary}
             >
               <Search className="size-4" />
               Buscar
             </button>
           </div>
           {provider === "none" ? (
-            <p className="text-xs text-ochre-300">
+            <p className="text-xs text-brand">
               El directorio está desactivado en este servidor. Usa una URL RSS.
             </p>
           ) : null}
@@ -301,7 +301,7 @@ export function PodcastSearch() {
             <button
               type="submit"
               disabled={busy || !rssUrl.trim()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-pine-600 px-3 py-2 text-sm font-medium text-white transition hover:bg-pine-500 disabled:opacity-50"
+              className={btnPrimary}
             >
               {busy ? <Loader2 className="size-4 animate-spin" /> : <Rss className="size-4" />}
               Añadir
@@ -312,7 +312,7 @@ export function PodcastSearch() {
               type="button"
               onClick={() => fileRef.current?.click()}
               disabled={importing}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-xs text-foreground transition hover:border-pine-500 disabled:opacity-50"
+              className={btnSecondary}
             >
               {importing ? (
                 <Loader2 className="size-3.5 animate-spin" />
@@ -325,7 +325,7 @@ export function PodcastSearch() {
               type="button"
               onClick={() => exportMutation.mutate()}
               disabled={exportMutation.isPending || importing}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-1.5 text-xs text-foreground transition hover:border-pine-500 disabled:opacity-50"
+              className={btnSecondary}
             >
               <Download className="size-3.5" />
               Exportar OPML
@@ -362,7 +362,7 @@ export function PodcastSearch() {
                     </button>
                   </div>
                   <div
-                    className="mt-2 h-2 overflow-hidden rounded-full bg-pine-800"
+                    className={`mt-2 ${progressTrack}`}
                     role="progressbar"
                     aria-label="Progreso de la importación OPML"
                     aria-valuemin={0}
@@ -370,7 +370,7 @@ export function PodcastSearch() {
                     aria-valuenow={opmlImport.processed}
                   >
                     <div
-                      className="h-full rounded-full bg-pine-600 transition-[width] duration-300"
+                      className={progressBar}
                       style={{ width: `${opmlPercentage}%` }}
                     />
                   </div>
@@ -390,7 +390,7 @@ export function PodcastSearch() {
                       type="button"
                       onClick={() => setOpmlImport(null)}
                       aria-label="Cerrar resumen de la importación"
-                      className="rounded-lg p-1 text-muted transition hover:text-foreground"
+                      className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted transition hover:text-foreground"
                     >
                       <X className="size-4" />
                     </button>
@@ -402,7 +402,7 @@ export function PodcastSearch() {
                       : ""}
                   </p>
                   {opmlImport.error ? (
-                    <p className="mt-1 text-xs text-rose-400">{opmlImport.error}</p>
+                    <p className="mt-1 text-xs text-danger-text">{opmlImport.error}</p>
                   ) : null}
                   <ImportCounters
                     imported={opmlImport.imported}
@@ -420,15 +420,35 @@ export function PodcastSearch() {
         <section className="flex flex-col gap-3">
           <h2 className="text-lg font-semibold text-foreground">Resultados para “{submitted}”</h2>
           {searchQuery.isLoading ? (
-            <p className="text-sm text-faint">Buscando…</p>
+            <div role="status">
+              <span className="sr-only">Buscando…</span>
+              <div className="grid gap-3 xl:grid-cols-2" aria-hidden="true">
+                <RowSkeleton />
+                <RowSkeleton />
+              </div>
+            </div>
           ) : searchQuery.isError ? (
-            <p className="text-sm text-rose-400">
-              {searchQuery.error instanceof Error
-                ? searchQuery.error.message
-                : "No se pudo buscar podcasts"}
-            </p>
+            <EmptyState
+              variant="error"
+              icon={<AlertTriangle className="size-7" />}
+              title="No se pudo buscar podcasts"
+              description={
+                searchQuery.error instanceof Error
+                  ? searchQuery.error.message
+                  : "No se pudo buscar podcasts"
+              }
+              action={
+                <button type="button" onClick={() => void searchQuery.refetch()} className={btnRetry}>
+                  Reintentar
+                </button>
+              }
+            />
           ) : searchQuery.data?.items.length === 0 ? (
-            <p className="text-sm text-muted">Sin resultados. Prueba con otro nombre o una URL RSS.</p>
+            <EmptyState
+              icon={<SearchX className="size-7" />}
+              title="Sin resultados"
+              description="Prueba con otro nombre o una URL RSS."
+            />
           ) : (
             <div className="grid gap-3 xl:grid-cols-2">
               {searchQuery.data?.items.map((result) => (
@@ -470,11 +490,11 @@ export function PodcastSearch() {
 
       <p className="text-sm text-muted">
         ¿Ya tienes tus podcasts? Revisa tus{" "}
-        <Link to="/podcasts/suscripciones" className="text-ochre-300 hover:underline">
+        <Link to="/podcasts/suscripciones" className="text-brand hover:underline">
           suscripciones
         </Link>{" "}
         o tu{" "}
-        <Link to="/podcasts/cola" className="text-ochre-300 hover:underline">
+        <Link to="/podcasts/cola" className="text-brand hover:underline">
           cola
         </Link>
         .

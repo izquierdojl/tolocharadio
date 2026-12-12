@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useNavigate } from "react-router-dom";
-import { ArrowLeft, Plus, Sparkles } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Plus, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import { createPodcastList, fetchPodcastLists } from "../../lib/api.js";
 import type { PodcastListSummary } from "../../lib/types.js";
@@ -10,6 +10,9 @@ import { ListFormDialog } from "../../components/podcasts/ListFormDialog.js";
 import { SmartListFormDialog } from "../../components/podcasts/SmartListFormDialog.js";
 import { ListCards } from "../../components/podcasts/PodcastListViews.js";
 import { usePodcastListActions } from "../../components/podcasts/usePodcastListActions.js";
+import { EmptyState } from "../../components/EmptyState.js";
+import { RowSkeleton } from "../../components/Skeleton.js";
+import { btnPrimary, btnRetry, btnSecondary } from "../../components/uiClasses.js";
 
 export function PodcastLists() {
   const queryClient = useQueryClient();
@@ -54,7 +57,7 @@ export function PodcastLists() {
             <button
               type="button"
               onClick={() => setCreatingSmart(true)}
-              className="inline-flex items-center gap-2 rounded-lg border border-line-strong px-4 py-2 text-sm font-medium text-foreground transition hover:border-pine-500"
+              className={btnSecondary}
             >
               <Sparkles className="size-4" />
               Lista inteligente
@@ -62,7 +65,7 @@ export function PodcastLists() {
             <button
               type="button"
               onClick={() => setCreating(true)}
-              className="inline-flex items-center gap-2 rounded-lg bg-pine-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-pine-500"
+              className={btnPrimary}
             >
               <Plus className="size-4" />
               Nueva lista
@@ -72,13 +75,29 @@ export function PodcastLists() {
       </div>
 
       {listsQuery.isLoading ? (
-        <p className="py-10 text-center text-faint">Cargando listas…</p>
+        <div role="status">
+          <span className="sr-only">Cargando listas…</span>
+          <div className="grid gap-2 xl:grid-cols-2" aria-hidden="true">
+            <RowSkeleton />
+            <RowSkeleton />
+          </div>
+        </div>
       ) : listsQuery.isError ? (
-        <p className="text-sm text-rose-400">
-          {listsQuery.error instanceof Error
-            ? listsQuery.error.message
-            : "No se pudieron cargar las listas"}
-        </p>
+        <EmptyState
+          variant="error"
+          icon={<AlertTriangle className="size-7" />}
+          title="No se pudieron cargar las listas"
+          description={
+            listsQuery.error instanceof Error
+              ? listsQuery.error.message
+              : "No se pudieron cargar las listas"
+          }
+          action={
+            <button type="button" onClick={() => void listsQuery.refetch()} className={btnRetry}>
+              Reintentar
+            </button>
+          }
+        />
       ) : (
         <ListCards lists={listsQuery.data?.lists ?? []} onEdit={setEditing} onDelete={setDeleting} />
       )}

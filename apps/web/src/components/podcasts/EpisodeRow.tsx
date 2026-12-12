@@ -11,6 +11,7 @@ import { EpisodeQueueMenu } from "./EpisodeQueueMenu.js";
 import { PodcastCover } from "./PodcastCover.js";
 import { useEpisodeFavorite } from "./useEpisodeFavorite.js";
 import { useEpisodePlayback } from "./useEpisodePlayback.js";
+import { progressBar, progressTrack } from "../uiClasses.js";
 
 interface EpisodeRowProps {
   episode: PodcastEpisode;
@@ -72,7 +73,7 @@ export function EpisodeRow({ episode, podcast, showPodcast = false, onDismiss }:
                 ? "Pausar episodio"
                 : "Reproducir episodio"
           }
-          className="absolute inset-0 flex items-center justify-center bg-black/40 text-white opacity-0 transition hover:opacity-100 focus:opacity-100"
+          className="absolute inset-0 flex items-center justify-center bg-black/50 text-pine-100 transition"
         >
           {playback.isFailed ? (
             <RotateCcw className="size-5" />
@@ -90,7 +91,8 @@ export function EpisodeRow({ episode, podcast, showPodcast = false, onDismiss }:
             {showPodcast ? (
               <Link
                 to={`/podcasts/${podcast.id}`}
-                className="truncate text-xs font-medium uppercase tracking-wide text-ochre-300 hover:underline"
+                title={podcast.title}
+                className="block truncate text-xs font-medium uppercase tracking-wide text-brand hover:underline"
               >
                 {podcast.title}
               </Link>
@@ -110,7 +112,7 @@ export function EpisodeRow({ episode, podcast, showPodcast = false, onDismiss }:
               {published ? <span>{published}</span> : null}
               {duration ? <span>{duration}</span> : null}
               {progress?.completed ? (
-                <span className="inline-flex items-center gap-1 text-moss-400">
+                <span className="inline-flex items-center gap-1 text-success-text">
                   <Check className="size-3" /> Completado
                 </span>
               ) : null}
@@ -122,7 +124,7 @@ export function EpisodeRow({ episode, podcast, showPodcast = false, onDismiss }:
               onClick={onDismiss}
               title="Descartar de Continuar escuchando"
               aria-label="Descartar de Continuar escuchando"
-              className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-surface-soft hover:text-rose-400"
+              className="inline-flex min-h-11 min-w-11 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-surface-soft hover:text-danger-text"
             >
               <X className="size-4" />
             </button>
@@ -134,12 +136,12 @@ export function EpisodeRow({ episode, podcast, showPodcast = false, onDismiss }:
         ) : null}
 
         {progressPct !== null && !progress?.completed ? (
-          <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-surface-soft">
-            <div className="h-full rounded-full bg-ochre-500" style={{ width: `${progressPct}%` }} />
+          <div className={`mt-1 w-full ${progressTrack}`}>
+            <div className={progressBar} style={{ width: `${progressPct}%` }} />
           </div>
         ) : null}
 
-        <div className="mt-1 flex flex-wrap items-center gap-1">
+        <div className="mt-1 flex flex-wrap items-center gap-2">
           <button
             type="button"
             onClick={playback.handlePlay}

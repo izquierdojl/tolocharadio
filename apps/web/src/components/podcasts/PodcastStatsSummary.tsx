@@ -1,5 +1,8 @@
-import { CheckCircle2, Clock3, Headphones, Percent, Podcast as PodcastIcon, Timer } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Clock3, Headphones, Percent, Podcast as PodcastIcon, Timer } from "lucide-react";
 import { usePodcastStatsSummary } from "../../hooks/usePodcastStats.js";
+import { EmptyState } from "../EmptyState.js";
+import { Skeleton } from "../Skeleton.js";
+import { btnRetry } from "../uiClasses.js";
 import {
   formatCompletionRate,
   formatDurationMs,
@@ -22,8 +25,12 @@ function SummaryCard({ icon, label, value, hint }: SummaryCardProps) {
       </span>
       <div className="flex min-w-0 flex-col">
         <span className="text-xs text-muted">{label}</span>
-        <span className="truncate text-lg font-semibold text-foreground">{value}</span>
-        {hint ? <span className="truncate text-xs text-faint">{hint}</span> : null}
+        <span className="truncate text-lg font-semibold text-foreground" title={value}>{value}</span>
+        {hint ? (
+          <span className="truncate text-xs text-faint" title={hint}>
+            {hint}
+          </span>
+        ) : null}
       </div>
     </div>
   );
@@ -76,29 +83,53 @@ export function PodcastStatsSummary({ range }: { range: StatsRange }) {
   const { data, isLoading, isError, refetch } = usePodcastStatsSummary(range);
 
   if (isLoading) {
-    return <p className="py-6 text-center text-sm text-faint">Cargando resumen…</p>;
+    return (
+      <div role="status">
+        <span className="sr-only">Cargando resumen…</span>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-hidden="true">
+          {[0, 1, 2, 3, 4, 5].map((index) => (
+            <div
+              key={index}
+              className="flex items-center gap-3 rounded-2xl border border-line bg-surface-raised p-4"
+            >
+              <Skeleton className="size-11 shrink-0 rounded-xl" />
+              <div className="flex flex-1 flex-col gap-2">
+                <Skeleton className="h-3 w-1/2" />
+                <Skeleton className="h-5 w-2/3" />
+                <Skeleton className="h-3 w-1/3" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    );
   }
 
   if (isError) {
     return (
-      <div className="flex flex-col items-center gap-2 rounded-2xl border border-line bg-surface-raised p-6 text-center">
-        <p className="text-sm text-rose-400">No se pudo cargar el resumen de podcasts.</p>
-        <button
-          type="button"
-          onClick={() => void refetch()}
-          className="rounded-lg border border-line-strong px-3 py-1.5 text-sm text-foreground transition hover:border-pine-500 hover:bg-surface-soft"
-        >
-          Reintentar
-        </button>
-      </div>
+      <EmptyState
+        variant="error"
+        compact
+        icon={<AlertTriangle className="size-6" />}
+        title="No se pudo cargar el resumen de podcasts"
+        description="Inténtalo de nuevo en unos segundos."
+        action={
+          <button type="button" onClick={() => void refetch()} className={btnRetry}>
+            Reintentar
+          </button>
+        }
+      />
     );
   }
 
   if (!data || (data.totalMs === 0 && data.episodesStarted === 0)) {
     return (
-      <p className="rounded-2xl border border-dashed border-line-strong bg-surface-soft px-6 py-8 text-center text-sm text-muted">
-        Aún no hay escuchas de podcasts en este periodo.
-      </p>
+      <EmptyState
+        compact
+        icon={<PodcastIcon className="size-6" />}
+        title="Aún no hay escuchas de podcasts en este periodo"
+        description="Escucha algún episodio y aquí verás tu resumen."
+      />
     );
   }
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ExternalLink, X } from "lucide-react";
+import { useDialogFocusTrap } from "../hooks/useDialogFocusTrap.js";
 import { useVersionCheck } from "../hooks/useVersionCheck.js";
 import { usePwaUpdate } from "../hooks/usePwaUpdate.js";
 import { isDesktop, onShellVersion } from "../lib/desktop.js";
@@ -28,15 +29,7 @@ export function AboutModal({ open, onClose }: AboutModalProps) {
     return onShellVersion(setShellVersion);
   }, [desktop]);
 
-  useEffect(() => {
-    if (!open) return;
-
-    function handleKeydown(event: KeyboardEvent): void {
-      if (event.key === "Escape") onClose();
-    }
-    document.addEventListener("keydown", handleKeydown);
-    return () => document.removeEventListener("keydown", handleKeydown);
-  }, [open, onClose]);
+  useDialogFocusTrap(dialogRef, open, onClose);
 
   if (!open) return null;
 
@@ -62,7 +55,7 @@ export function AboutModal({ open, onClose }: AboutModalProps) {
             type="button"
             onClick={onClose}
             aria-label="Cerrar"
-            className="flex size-8 items-center justify-center rounded-lg text-muted transition hover:bg-surface-soft hover:text-foreground"
+            className="flex size-11 items-center justify-center rounded-lg text-muted transition hover:bg-surface-soft hover:text-foreground"
           >
             <X className="size-4" />
           </button>
@@ -94,7 +87,7 @@ export function AboutModal({ open, onClose }: AboutModalProps) {
                     type="button"
                     onClick={applySwUpdate}
                     title="Hay nueva versión — Recargar"
-                    className="inline-flex items-center gap-1 font-medium text-brand transition hover:text-foreground"
+                    className="inline-flex items-center gap-1 font-medium text-brand transition hover:underline"
                   >
                     Recargar ahora
                   </button>
@@ -103,7 +96,7 @@ export function AboutModal({ open, onClose }: AboutModalProps) {
                     href={releaseUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 font-medium text-brand transition hover:text-foreground"
+                    className="inline-flex items-center gap-1 font-medium text-brand transition hover:underline"
                   >
                     v{latest}
                     <ExternalLink className="size-3" />

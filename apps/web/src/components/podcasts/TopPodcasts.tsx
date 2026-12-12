@@ -16,8 +16,11 @@ export function TopPodcastsList({ items }: { items: PodcastStatsTopPodcast[] }) 
           >
             <PodcastCover src={item.imageUrl} className="size-10 shrink-0 rounded-lg border border-line" />
             <div className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate text-sm font-medium text-foreground">{item.title}</span>
-              <span className="truncate text-xs text-faint">
+              <span className="truncate text-sm font-medium text-foreground" title={item.title}>{item.title}</span>
+              <span
+                className="truncate text-xs text-faint"
+                title={`${item.author ?? "Sin autor"} · ${item.episodesStarted} empezados · ${item.episodesCompleted} completados`}
+              >
                 {item.author ?? "Sin autor"} · {item.episodesStarted} empezados ·{" "}
                 {item.episodesCompleted} completados
               </span>

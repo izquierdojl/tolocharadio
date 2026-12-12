@@ -24,7 +24,7 @@ export function EpisodeFavoriteButton({
       aria-label={label}
       aria-pressed={isFavorite}
       className={`inline-flex size-8 shrink-0 items-center justify-center rounded-lg transition hover:bg-surface-soft disabled:opacity-50 ${
-        isFavorite ? "text-rose-400" : "text-muted hover:text-foreground"
+        isFavorite ? "text-danger-text" : "text-muted hover:text-foreground"
       } ${className}`}
     >
       <Heart className={`size-4 ${isFavorite ? "fill-current" : ""}`} />

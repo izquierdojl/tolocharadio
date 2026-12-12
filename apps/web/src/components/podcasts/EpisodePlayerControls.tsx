@@ -179,7 +179,7 @@ export function EpisodePlayerControls({
           onClick={cycleRate}
           title="Cambiar velocidad de reproducción"
           aria-label={`Velocidad ${playbackRate}x`}
-          className="shrink-0 rounded-full bg-pine-800 px-2.5 py-1 text-xs font-semibold text-ochre-300 transition hover:bg-pine-700"
+          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-pine-800 px-3 py-1 text-xs font-semibold text-ochre-300 transition hover:bg-pine-700"
         >
           {playbackRate}×
         </button>

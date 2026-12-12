@@ -27,6 +27,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { formatEpisodeDuration } from "../../lib/podcastFormat.js";
+import { EmptyState } from "../EmptyState.js";
 import { applyQueueOrder } from "../../lib/podcastQueue.js";
 import type { PodcastEpisode, PodcastQueue, PodcastSummary } from "../../lib/types.js";
 import { useEpisodeDetailStore } from "../../stores/episodeDetail.js";
@@ -103,7 +104,10 @@ function QueueRow({
             {episode.title}
           </p>
         )}
-        <p className="truncate text-xs text-muted">
+        <p
+          className="truncate text-xs text-muted"
+          title={`${podcast?.title ?? "Podcast"}${duration ? ` · ${duration}` : ""}`}
+        >
           {podcast?.title ?? "Podcast"}
           {duration ? ` · ${duration}` : ""}
         </p>
@@ -136,7 +140,7 @@ function QueueRow({
           onClick={() => onRemove(episode.id)}
           title={removeLabel}
           aria-label={removeLabel}
-          className="inline-flex size-8 items-center justify-center rounded-lg text-muted transition hover:bg-surface-soft hover:text-rose-400"
+          className="inline-flex size-8 items-center justify-center rounded-lg text-muted transition hover:bg-surface-soft hover:text-danger-text"
         >
           <Trash2 className="size-4" />
         </button>
@@ -183,8 +187,8 @@ function SortableQueueItem({
               {...attributes}
               {...listeners}
               title="Reordenar"
-              aria-label="Reordenar episodio"
-              className="cursor-grab touch-none rounded-lg p-1 text-faint hover:bg-surface-soft hover:text-foreground"
+              aria-label={`Reordenar ${episode.title}`}
+              className="drag-handle cursor-grab touch-none rounded-lg text-faint hover:bg-surface-soft hover:text-foreground"
             >
               <GripVertical className="size-4" />
             </button>
@@ -310,7 +314,7 @@ function QueuePanelList({
               onRemove={onRemoveCurrent}
               className="border-ochre-500/50"
               leading={
-                <span className="flex w-13 shrink-0 justify-center text-ochre-400" aria-hidden="true">
+                <span className="flex w-13 shrink-0 justify-center text-brand" aria-hidden="true">
                   <AudioLines className="size-4" />
                 </span>
               }
@@ -343,11 +347,5 @@ function QueuePanelList({
 }
 
 function EmptyNotice({ title, description }: { title: string; description: string }) {
-  return (
-    <div className="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line-strong px-6 py-10 text-center">
-      <ListMusic className="size-8 text-faint" />
-      <p className="font-medium text-foreground">{title}</p>
-      <p className="text-sm text-muted">{description}</p>
-    </div>
-  );
+  return <EmptyState icon={<ListMusic className="size-7" />} title={title} description={description} />;
 }

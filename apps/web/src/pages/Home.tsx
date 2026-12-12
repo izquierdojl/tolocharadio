@@ -125,7 +125,7 @@ export function Home() {
           sobre los datos y la privacidad del usuario. Sin dependencias de servicios externos más allá
           de la propia base de datos pública que consume.
         </p>
-        <p className="mt-5 text-lg font-medium text-ochre-300">Sin seguimiento. Sin intermediarios.</p>
+        <p className="mt-5 text-lg font-medium text-brand">Sin seguimiento. Sin intermediarios.</p>
         <p className="mt-5 text-sm uppercase tracking-widest text-muted">
           TolochaRadio — radio libre, datos tuyos, control total.
         </p>
@@ -149,7 +149,7 @@ export function Home() {
               <tr key={feature} className="border-t border-line">
                 <td className="px-4 py-2.5 text-soft">{feature}</td>
                 <td className="px-4 py-2.5">
-                  <CheckCircle2 className="size-4 text-moss-400" aria-label="Disponible" />
+                  <CheckCircle2 className="size-4 text-success-text" aria-label="Disponible" />
                 </td>
               </tr>
             ))}

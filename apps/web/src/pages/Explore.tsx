@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Loader2, Plus, Search as SearchIcon, SearchX, X } from "lucide-react";
+import { AlertCircle, Plus, Search as SearchIcon, SearchX, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { toast } from "sonner";
 import type { Page, Station, Suggestion } from "../lib/types.js";
@@ -15,6 +15,10 @@ import {
 import { Combobox } from "../components/Combobox.js";
 import { StationList } from "../components/StationList.js";
 import { EmptyState } from "../components/EmptyState.js";
+import { PageHeader } from "../components/PageHeader.js";
+import { RowSkeleton, StationCardSkeleton } from "../components/Skeleton.js";
+import { btnPrimary, btnRetry, btnSecondary, inputClass } from "../components/uiClasses.js";
+import { useViewModeStore } from "../stores/viewMode.js";
 
 const PAGE_SIZE = 24;
 
@@ -42,6 +46,7 @@ function submitForm(e: FormEvent<HTMLFormElement>): void {
 
 interface FilterControlProps {
   id: string;
+  ariaLabel: string;
   value: string;
   options: string[] | undefined;
   degraded: boolean;
@@ -50,7 +55,7 @@ interface FilterControlProps {
   onEnter: () => void;
 }
 
-function FilterControl({ id, value, options, degraded, placeholder, onChange, onEnter }: FilterControlProps) {
+function FilterControl({ id, ariaLabel, value, options, degraded, placeholder, onChange, onEnter }: FilterControlProps) {
   if (!options || degraded) {
     return (
       <>
@@ -62,11 +67,12 @@ function FilterControl({ id, value, options, degraded, placeholder, onChange, on
             if (e.key === "Enter") onEnter();
           }}
           placeholder={placeholder}
+          aria-label={ariaLabel}
           aria-describedby={degraded ? `${id}-warn` : undefined}
-          className="w-full rounded-lg border border-line-strong bg-surface px-3 py-2.5 text-sm text-foreground placeholder:text-faint focus:border-pine-500 focus:outline-none"
+          className={inputClass}
         />
         {degraded ? (
-          <p id={`${id}-warn`} className="text-[10px] leading-tight text-ochre-400">
+          <p id={`${id}-warn`} className="text-[10px] leading-tight text-danger-text">
             No se pudo cargar la lista; escribe el valor manualmente
           </p>
         ) : null}
@@ -76,6 +82,7 @@ function FilterControl({ id, value, options, degraded, placeholder, onChange, on
   return (
     <Combobox
       id={id}
+      ariaLabel={ariaLabel}
       value={value}
       options={options}
       placeholder={placeholder}
@@ -87,6 +94,7 @@ function FilterControl({ id, value, options, degraded, placeholder, onChange, on
 
 export function Explore() {
   const queryClient = useQueryClient();
+  const viewMode = useViewModeStore((s) => s.viewMode);
   const [name, setName] = useState("");
   const [country, setCountry] = useState("");
   const [language, setLanguage] = useState("");
@@ -171,10 +179,7 @@ export function Explore() {
 
   return (
     <section className="flex flex-col gap-5">
-      <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold tracking-tight text-foreground">Explorar emisoras</h1>
-        <p className="text-sm text-muted">Busca entre miles de emisoras de todo el mundo.</p>
-      </div>
+      <PageHeader title="Explorar emisoras" description="Busca entre miles de emisoras de todo el mundo." />
 
       <form
         onSubmit={submitForm}
@@ -189,13 +194,15 @@ export function Explore() {
               if (e.key === "Enter") applyFilters(current);
             }}
             placeholder="Buscar por nombre de emisora…"
-            className="w-full rounded-lg border border-line-strong bg-surface py-2.5 pl-9 pr-3 text-sm text-foreground placeholder:text-faint focus:border-pine-500 focus:outline-none"
+            aria-label="Buscar emisoras"
+            className={`${inputClass} pl-9`}
           />
         </label>
         <div className="flex flex-col gap-3 sm:flex-row">
           <div className="flex flex-col gap-1 sm:w-40">
             <FilterControl
               id="filter-country"
+              ariaLabel="País"
               value={country}
               options={countriesQuery.data?.items}
               degraded={countriesQuery.isError}
@@ -207,6 +214,7 @@ export function Explore() {
           <div className="flex flex-col gap-1 sm:w-44">
             <FilterControl
               id="filter-language"
+              ariaLabel="Idioma"
               value={language}
               options={languagesQuery.data?.items}
               degraded={languagesQuery.isError}
@@ -218,6 +226,7 @@ export function Explore() {
           <div className="flex flex-col gap-1 sm:w-44">
             <FilterControl
               id="filter-genre"
+              ariaLabel="Género"
               value={tag}
               options={tagsQuery.data?.items}
               degraded={tagsQuery.isError}
@@ -227,11 +236,7 @@ export function Explore() {
             />
           </div>
         </div>
-        <button
-          type="button"
-          onClick={() => applyFilters(current)}
-          className="rounded-lg bg-pine-600 px-5 py-2.5 text-sm font-medium text-white transition hover:bg-pine-500"
-        >
+        <button type="button" onClick={() => applyFilters(current)} className={btnPrimary}>
           Buscar
         </button>
       </form>
@@ -239,11 +244,11 @@ export function Explore() {
       <div className="flex flex-wrap items-center gap-2 text-xs">
         <span className="text-faint">Sugerencias:</span>
         {suggestionsQuery.data?.items.map((suggestion: Suggestion) => (
-          <span key={suggestion.id} className="inline-flex items-center gap-1 rounded-full border border-line-strong py-1 pl-3 pr-1 text-soft">
+          <span key={suggestion.id} className="inline-flex items-center gap-1 rounded-full border border-line-strong pl-3 pr-1 text-soft">
             <button
               type="button"
               onClick={() => applyGenre(suggestion.genre)}
-              className="transition hover:text-ochre-300"
+              className="flex min-h-11 items-center px-1 transition hover:text-brand"
             >
               {suggestion.genre}
             </button>
@@ -253,7 +258,7 @@ export function Explore() {
               disabled={deleteSuggestionMutation.isPending}
               aria-label={`Eliminar sugerencia ${suggestion.genre}`}
               title="Eliminar sugerencia"
-              className="rounded-full p-0.5 text-faint transition hover:text-red-400"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-faint transition hover:text-danger-text"
             >
               <X className="size-3" />
             </button>
@@ -264,6 +269,7 @@ export function Explore() {
             <span className="w-40">
               <Combobox
                 id="suggestion-genre"
+                ariaLabel="Género de la sugerencia"
                 value={newGenre}
                 options={tagsQuery.data?.items ?? []}
                 placeholder="Género (ej. jazz)"
@@ -274,7 +280,7 @@ export function Explore() {
               type="button"
               onClick={confirmSuggestion}
               disabled={createSuggestionMutation.isPending || !newGenre.trim()}
-              className="rounded-full border border-line-strong px-3 py-1 text-soft transition hover:border-pine-500 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+              className="inline-flex min-h-11 items-center rounded-full border border-line-strong px-3 text-soft transition hover:border-pine-500 hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
             >
               Añadir
             </button>
@@ -284,7 +290,7 @@ export function Explore() {
                 setSuggesting(false);
                 setNewGenre("");
               }}
-              className="rounded-full p-1 text-faint transition hover:text-foreground"
+              className="flex min-h-11 min-w-11 items-center justify-center rounded-full text-faint transition hover:text-foreground"
               aria-label="Cancelar añadir sugerencia"
             >
               <X className="size-3" />
@@ -294,7 +300,7 @@ export function Explore() {
           <button
             type="button"
             onClick={() => setSuggesting(true)}
-            className="inline-flex items-center gap-1 rounded-full border border-dashed border-line-strong px-3 py-1 text-soft transition hover:border-ochre-500 hover:text-ochre-300"
+            className="inline-flex min-h-11 items-center gap-1 rounded-full border border-dashed border-line-strong px-3 py-1 text-soft transition hover:border-brand hover:text-brand"
           >
             <Plus className="size-3" />
             Añadir sugerencia
@@ -307,23 +313,29 @@ export function Explore() {
 
       {isError ? (
         <EmptyState
-          icon={<SearchX className="size-6" />}
+          variant="error"
+          icon={<AlertCircle className="size-6" />}
           title="No se pudo cargar el catálogo"
           description="El catálogo de emisoras está temporalmente fuera de alcance. Inténtalo de nuevo en unos segundos."
           action={
-            <button
-              type="button"
-              onClick={() => void refetch()}
-              className="rounded-lg bg-ochre-500 px-4 py-2 text-sm font-medium text-pine-950 hover:bg-ochre-400"
-            >
+            <button type="button" onClick={() => void refetch()} className={btnRetry}>
               Reintentar
             </button>
           }
         />
       ) : !data ? (
-        <div className="flex items-center justify-center gap-2 py-16 text-faint">
-          <Loader2 className="size-5 animate-spin" />
-          <span className="text-sm">Buscando emisoras…</span>
+        <div
+          role="status"
+          className={
+            viewMode === "list"
+              ? "flex flex-col gap-2"
+              : "grid auto-rows-fr grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4"
+          }
+        >
+          <span className="sr-only">Buscando emisoras…</span>
+          {Array.from({ length: viewMode === "list" ? 6 : 8 }, (_, index) =>
+            viewMode === "list" ? <RowSkeleton key={index} /> : <StationCardSkeleton key={index} />,
+          )}
         </div>
       ) : data.items.length === 0 ? (
         <EmptyState
@@ -340,7 +352,7 @@ export function Explore() {
                 setTag("");
                 applyFilters({ name: "", country: "", language: "", tag: "" });
               }}
-              className="rounded-lg bg-pine-700 px-4 py-2 text-sm font-medium text-pine-100 hover:bg-pine-600"
+              className={btnPrimary}
             >
               Quitar filtros
             </button>
@@ -355,7 +367,7 @@ export function Explore() {
               type="button"
               disabled={offset === 0}
               onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
-              className="rounded-lg border border-line-strong px-4 py-2 text-sm text-foreground transition hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-40"
+              className={btnSecondary}
             >
               Anterior
             </button>
@@ -366,7 +378,7 @@ export function Explore() {
               type="button"
               disabled={!data.pagination.hasMore}
               onClick={() => setOffset(offset + PAGE_SIZE)}
-              className="rounded-lg border border-line-strong px-4 py-2 text-sm text-foreground transition hover:bg-surface-soft disabled:cursor-not-allowed disabled:opacity-40"
+              className={btnSecondary}
             >
               Siguiente
             </button>

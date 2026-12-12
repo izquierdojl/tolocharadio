@@ -76,8 +76,8 @@ export function PlayerBar() {
 
   if (!station && !isPodcast) {
     return (
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-pine-800 bg-pine-900/90 px-4 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between text-sm text-pine-400">
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-pine-800 bg-pine-900/90 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl items-center justify-between text-sm text-pine-400">
           <span className="hidden sm:inline">Elige una emisora o episodio para empezar a escuchar</span>
           <span className="sm:hidden">Elige una emisora para escuchar</span>
         </div>
@@ -90,7 +90,7 @@ export function PlayerBar() {
     : (station?.favicon ?? null);
 
   return (
-    <div className="slide-up-enter fixed inset-x-0 bottom-0 z-40 border-t border-pine-800 bg-gradient-to-r from-pine-900 via-pine-850 to-pine-900/95 px-4 py-2 md:px-6">
+    <div className="slide-up-enter fixed inset-x-0 bottom-0 z-40 border-t border-pine-800 bg-gradient-to-r from-pine-900 via-pine-850 to-pine-900/95 px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 md:px-6">
       <div className="mx-auto flex max-w-6xl flex-col gap-2">
         <div className="flex items-center gap-3 md:gap-4">
           {coverUrl ? (
@@ -216,7 +216,7 @@ export function PlayerBar() {
               type="button"
               onClick={toggleMute}
               aria-label={muted ? "Reactivar sonido" : "Silenciar"}
-              className="cursor-pointer transition-transform duration-150 active:scale-95"
+              className="flex size-11 cursor-pointer items-center justify-center rounded-full transition-transform duration-150 active:scale-95"
             >
               {muted || volume === 0 ? (
                 <VolumeX className="size-4 text-pine-400" />
@@ -240,7 +240,7 @@ export function PlayerBar() {
             type="button"
             onClick={dismiss}
             title={isPodcast ? "Detener episodio" : "Quitar emisora"}
-            className="flex size-9 shrink-0 items-center justify-center rounded-full text-pine-400 transition-all duration-150 active:scale-95 hover:bg-pine-800 hover:text-pine-100"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full text-pine-400 transition-all duration-150 active:scale-95 hover:bg-pine-800 hover:text-pine-100"
           >
             <X className="size-4" />
           </button>
