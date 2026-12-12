@@ -331,6 +331,10 @@ export const podcastLists = sqliteTable(
       .references(() => users.id, { onDelete: "cascade" }),
     name: text("name").notNull(),
     description: text("description"),
+    /** `manual` (ítems en `podcast_list_items`) o `smart` (reglas evaluadas). */
+    kind: text("kind").notNull().default("manual"),
+    /** Reglas JSON de las listas inteligentes; nulo en las manuales. */
+    rules: text("rules"),
     revision: integer("revision").notNull().default(0),
     createdAt: integer("created_at").notNull(),
     updatedAt: integer("updated_at").notNull(),

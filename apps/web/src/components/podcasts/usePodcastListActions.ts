@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { deletePodcastList, updatePodcastList } from "../../lib/api.js";
+import type { SmartListRules } from "../../lib/types.js";
 
 function showError(err: unknown, fallback: string): void {
   toast.error(err instanceof Error ? err.message : fallback);
@@ -14,8 +15,17 @@ export function usePodcastListActions(options: { onSaved?: () => void; onDeleted
   };
 
   const save = useMutation({
-    mutationFn: (input: { listId: number; name: string; description: string | null }) =>
-      updatePodcastList(input.listId, { name: input.name, description: input.description }),
+    mutationFn: (input: {
+      listId: number;
+      name: string;
+      description: string | null;
+      rules?: SmartListRules;
+    }) =>
+      updatePodcastList(input.listId, {
+        name: input.name,
+        description: input.description,
+        ...(input.rules ? { rules: input.rules } : {}),
+      }),
     onSuccess: ({ list }) => {
       queryClient.setQueryData(["podcast-list", list.id], { list });
       refresh();

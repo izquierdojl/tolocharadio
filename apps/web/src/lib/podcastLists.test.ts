@@ -27,6 +27,8 @@ const list: PodcastList = {
   id: 3,
   name: "Viaje",
   description: null,
+  kind: "manual",
+  rules: null,
   revision: 0,
   episodeCount: 0,
   createdAt: 1,

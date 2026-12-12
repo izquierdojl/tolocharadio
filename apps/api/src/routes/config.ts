@@ -35,6 +35,7 @@ export function configRouter(ctx: AppContext): Router {
         podcastQueue: config.podcastsEnabled,
         podcastFavorites: config.podcastsEnabled,
         podcastLists: config.podcastsEnabled,
+        podcastSmartLists: config.podcastsEnabled,
         podcastStats: config.podcastsEnabled,
         podcastDownloads: config.podcastsEnabled,
       },

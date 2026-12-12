@@ -8,6 +8,7 @@ import { reorderErrorMessage } from "../../lib/podcastLists.js";
 import { startPodcastList } from "../../stores/playPodcastList.js";
 import { ConfirmDialog } from "../../components/ConfirmDialog.js";
 import { ListFormDialog } from "../../components/podcasts/ListFormDialog.js";
+import { SmartListFormDialog } from "../../components/podcasts/SmartListFormDialog.js";
 import { ListDetailView } from "../../components/podcasts/PodcastListViews.js";
 import { usePodcastListActions } from "../../components/podcasts/usePodcastListActions.js";
 import { usePodcastSummaries } from "../../components/podcasts/usePodcastSummaries.js";
@@ -99,7 +100,18 @@ export function PodcastListShow() {
         />
       )}
 
-      {editing && list ? (
+      {editing && list && list.kind === "smart" ? (
+        <SmartListFormDialog
+          title="Editar lista inteligente"
+          submitLabel="Guardar"
+          initialName={list.name}
+          initialDescription={list.description}
+          initialRules={list.rules}
+          pending={save.isPending}
+          onSubmit={(values) => save.mutate({ listId, ...values })}
+          onCancel={() => setEditing(false)}
+        />
+      ) : editing && list ? (
         <ListFormDialog
           title="Editar lista"
           submitLabel="Guardar"

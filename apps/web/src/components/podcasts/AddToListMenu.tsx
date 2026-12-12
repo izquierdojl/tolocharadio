@@ -25,6 +25,8 @@ export function AddToListPanel({
   onCreate,
 }: AddToListPanelProps) {
   const [name, setName] = useState("");
+  // Las listas inteligentes son de solo lectura: aquí no se ofrecen.
+  const visibleLists = lists?.filter((list) => list.kind === "manual");
 
   const handleSubmit = (event: FormEvent): void => {
     event.preventDefault();
@@ -37,13 +39,13 @@ export function AddToListPanel({
     <>
       {failed ? (
         <p className="px-2.5 py-2 text-sm text-rose-400">No se pudieron cargar las listas</p>
-      ) : lists === undefined ? (
+      ) : visibleLists === undefined ? (
         <p className="px-2.5 py-2 text-sm text-faint">Cargando…</p>
-      ) : lists.length === 0 ? (
+      ) : visibleLists.length === 0 ? (
         <p className="px-2.5 py-2 text-sm text-muted">Todavía no tienes listas</p>
       ) : (
         <div className="max-h-48 overflow-y-auto">
-          {lists.map((list) => (
+          {visibleLists.map((list) => (
             <button
               key={list.id}
               type="button"

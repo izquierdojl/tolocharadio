@@ -326,3 +326,210 @@ describe("reproducir una lista", () => {
     expect(await queueIds()).toEqual(before);
   });
 });
+
+describe("listas inteligentes", () => {
+  const podcastIdOf = (srv: TestServer) =>
+    (srv.db.sqlite.prepare("SELECT id FROM podcasts").get() as { id: number }).id;
+
+  type Setup = Awaited<ReturnType<typeof setup>>;
+  const createSmart = (api: Setup["api"], name: string, rules: Record<string, unknown>) =>
+    api("post", BASE).send({ name, kind: "smart", rules });
+
+  it("crea una lista inteligente y la evalúa con podcastIds explícitos sin suscripción", async () => {
+    const { srv, api, episodes } = await setup();
+    const podcastId = podcastIdOf(srv);
+    const res = await createSmart(api, "Novedades", { version: 1, podcastIds: [podcastId] }).expect(201);
+    expect(res.body.list).toMatchObject({ kind: "smart", revision: 0 });
+    expect(res.body.list.rules).toMatchObject({ version: 1, subscribedOnly: true, limit: 200 });
+    // sort por defecto: recientes primero
+    expect(ids(res.body.list.items)).toEqual([...episodes].reverse());
+    expect(res.body.list.episodeCount).toBe(episodes.length);
+  });
+
+  it("por defecto solo incluye suscripciones", async () => {
+    const { srv, api } = await setup();
+    const preview = await api("post", `${BASE}/preview`)
+      .send({ rules: { version: 1, subscribedOnly: true } })
+      .expect(200);
+    expect(preview.body.totalCount).toBe(0);
+
+    await api("post", "/api/v1/podcasts/subscriptions").send({ podcastId: podcastIdOf(srv) }).expect(201);
+    const after = await api("post", `${BASE}/preview`)
+      .send({ rules: { version: 1, subscribedOnly: true } })
+      .expect(200);
+    expect(after.body.totalCount).toBe(6);
+  });
+
+  it("rechaza reglas en manuales, inválidas o con podcast inexistente", async () => {
+    const { api } = await setup();
+    const manual = await api("post", BASE).send({ name: "M", rules: { version: 1 } }).expect(400);
+    expect(manual.body.error.code).toBe("VALIDATION_ERROR");
+
+    const invalid: Array<Record<string, unknown>> = [
+      { version: 2 },
+      { version: 1, campo: 1 },
+      { version: 1, limit: 0 },
+      { version: 1, limit: 201 },
+      { version: 1, minDurationSec: 10, maxDurationSec: 5 },
+      { version: 1, podcastIds: [999_999] },
+      { version: 1, publishedWithinDays: 0 },
+      { version: 1, status: "raro" },
+    ];
+    for (const rules of invalid) {
+      const res = await createSmart(api, "X", rules).expect(400);
+      expect(res.body.error.code).toBe("VALIDATION_ERROR");
+    }
+    expect((await api("get", BASE).expect(200)).body.lists).toEqual([]);
+  });
+
+  it("filtra por ventana, categoría, texto, estado, favorito y duración", async () => {
+    const { srv, api, complete, episodes } = await setup();
+    const [a, b, c] = episodes as [number, number, number];
+    const now = Date.now();
+    srv.db.sqlite.prepare("UPDATE podcast_episodes SET published_at=? WHERE id=?").run(now - 3 * 86_400_000, a);
+    srv.db.sqlite.prepare("UPDATE podcast_episodes SET published_at=? WHERE id=?").run(now - 10 * 86_400_000, b);
+    srv.db.sqlite.prepare("UPDATE podcasts SET categories=? ").run(JSON.stringify(["Historia"]));
+    srv.db.sqlite.prepare("UPDATE podcast_episodes SET duration_sec=1800 WHERE id=?").run(c);
+    complete(a);
+    await api("post", "/api/v1/podcasts/favorites").send({ episodeId: a }).expect(201);
+
+    const windowed = await api("post", `${BASE}/preview`)
+      .send({ rules: { version: 1, subscribedOnly: false, publishedWithinDays: 7 } })
+      .expect(200);
+    expect(ids(windowed.body.items)).toEqual([a]);
+
+    const byCategory = await api("post", `${BASE}/preview`)
+      .send({ rules: { version: 1, subscribedOnly: false, categories: ["historía"] } })
+      .expect(200);
+    expect(byCategory.body.totalCount).toBe(6);
+
+    const byCategoryMiss = await api("post", `${BASE}/preview`)
+      .send({ rules: { version: 1, subscribedOnly: false, categories: ["Deportes"] } })
+      .expect(200);
+    expect(byCategoryMiss.body.totalCount).toBe(0);
+
+    const byText = await api("post", `${BASE}/preview`)
+      .send({ rules: { version: 1, subscribedOnly: false, q: "episodio 3" } })
+      .expect(200);
+    expect(ids(byText.body.items)).toEqual([c]);
+
+    const combined = await api("post", `${BASE}/preview`)
+      .send({
+        rules: {
+          version: 1,
+          subscribedOnly: false,
+          status: "completed",
+          favoritesOnly: true,
+          minDurationSec: 100,
+        },
+      })
+      .expect(200);
+    // a está completado y es favorito, pero su duración es nula: la cota lo excluye
+    expect(combined.body.totalCount).toBe(0);
+    srv.db.sqlite.prepare("UPDATE podcast_episodes SET duration_sec=1800 WHERE id=?").run(a);
+    const combined2 = await api("post", `${BASE}/preview`)
+      .send({
+        rules: {
+          version: 1,
+          subscribedOnly: false,
+          status: "completed",
+          favoritesOnly: true,
+          minDurationSec: 100,
+        },
+      })
+      .expect(200);
+    expect(ids(combined2.body.items)).toEqual([a]);
+  });
+
+  it("acota por limit, ordena y calcula containsEpisode sobre el resultado visible", async () => {
+    const { srv, api, episodes } = await setup();
+    const podcastId = podcastIdOf(srv);
+    const created = await createSmart(api, "Top", {
+      version: 1,
+      podcastIds: [podcastId],
+      sort: "oldest",
+      limit: 2,
+    }).expect(201);
+    expect(ids(created.body.list.items)).toEqual(episodes.slice(0, 2));
+    expect(created.body.list.episodeCount).toBe(2);
+
+    const belongs = await api("get", `${BASE}?episodeId=${episodes[0]}`).expect(200);
+    const outside = await api("get", `${BASE}?episodeId=${episodes[5]}`).expect(200);
+    expect(belongs.body.lists[0].containsEpisode).toBe(true);
+    expect(outside.body.lists[0].containsEpisode).toBe(false);
+    expect(belongs.body.lists[0]).toMatchObject({ kind: "smart" });
+  });
+
+  it("es de solo lectura y editar reglas sube la revisión solo si cambian", async () => {
+    const { srv, api, episodes } = await setup();
+    const podcastId = podcastIdOf(srv);
+    const created = await createSmart(api, "Smart", {
+      version: 1,
+      podcastIds: [podcastId],
+      q: "episodio 1",
+    }).expect(201);
+    const listId = created.body.list.id as number;
+
+    for (const attempt of [
+      api("post", `${BASE}/${listId}/items`).send({ episodeId: episodes[1] }),
+      api("delete", `${BASE}/${listId}/items/${episodes[0]}`),
+      api("put", `${BASE}/${listId}/order`).send({ baseRevision: 0, episodeIds: [episodes[0]!] }),
+    ]) {
+      const res = await attempt.expect(400);
+      expect(res.body.error.code).toBe("LIST_SMART_READONLY");
+    }
+
+    const sameRules = await api("patch", `${BASE}/${listId}`)
+      .send({ rules: { version: 1, podcastIds: [podcastId], q: "episodio 1" } })
+      .expect(200);
+    expect(sameRules.body.list.revision).toBe(0);
+
+    const changed = await api("patch", `${BASE}/${listId}`)
+      .send({ rules: { version: 1, podcastIds: [podcastId], q: "episodio 2" } })
+      .expect(200);
+    expect(changed.body.list.revision).toBe(1);
+    expect(ids(changed.body.list.items)).toEqual([episodes[1]]);
+
+    const badRules = await api("patch", `${BASE}/${listId}`)
+      .send({ rules: { version: 9 } })
+      .expect(400);
+    expect(badRules.body.error.code).toBe("VALIDATION_ERROR");
+    const kept = await api("get", `${BASE}/${listId}`).expect(200);
+    expect(kept.body.list.revision).toBe(1);
+
+    const kindChange = await api("patch", `${BASE}/${listId}`).send({ kind: "manual" }).expect(400);
+    expect(kindChange.body.error.code).toBe("VALIDATION_ERROR");
+  });
+
+  it("previsualiza sin guardar y reproduce la lista evaluada", async () => {
+    const { srv, api, episodes, queueIds } = await setup();
+    const podcastId = podcastIdOf(srv);
+    const rules = { version: 1, podcastIds: [podcastId], sort: "oldest", limit: 3 };
+    const preview = await api("post", `${BASE}/preview`).send({ rules }).expect(200);
+    expect(preview.body).toMatchObject({ totalCount: 6, limit: 3 });
+    expect(ids(preview.body.items)).toEqual(episodes.slice(0, 3));
+    expect((await api("get", BASE).expect(200)).body.lists).toEqual([]);
+
+    const created = await createSmart(api, "Para oír", rules).expect(201);
+    const listId = created.body.list.id as number;
+    await api("post", `${BASE}/${listId}/play`).expect(200);
+    expect(await queueIds()).toMatchObject({
+      current: episodes[0],
+      items: episodes.slice(1, 3),
+    });
+    const after = await api("get", `${BASE}/${listId}`).expect(200);
+    expect(ids(after.body.list.items)).toEqual(episodes.slice(0, 3));
+    expect(after.body.list.revision).toBe(0);
+  });
+
+  it("responde LIST_EMPTY al reproducir una inteligente sin resultados", async () => {
+    const { srv, api } = await setup();
+    const created = await createSmart(api, "Vacía smart", {
+      version: 1,
+      podcastIds: [podcastIdOf(srv)],
+      q: "noexiste",
+    }).expect(201);
+    const res = await api("post", `${BASE}/${created.body.list.id}/play`).expect(400);
+    expect(res.body.error.code).toBe("LIST_EMPTY");
+  });
+});
