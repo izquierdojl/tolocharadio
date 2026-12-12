@@ -80,6 +80,7 @@ export interface PublicConfigFeatures {
   podcastQueue: boolean;
   podcastFavorites: boolean;
   podcastLists: boolean;
+  podcastSmartLists: boolean;
   podcastStats: boolean;
   podcastDownloads: boolean;
 }
@@ -233,10 +234,41 @@ export interface ApiErrorBody {
   };
 }
 
+export type PodcastListKind = "manual" | "smart";
+
+export type SmartListStatus = "all" | "unplayed" | "in_progress" | "completed";
+
+export type SmartListSort = "recent" | "oldest" | "title" | "duration_desc" | "duration_asc";
+
+export interface SmartListRules {
+  version: 1;
+  subscribedOnly: boolean;
+  podcastIds: number[];
+  categories: string[];
+  q: string | null;
+  publishedWithinDays: number | null;
+  status: SmartListStatus;
+  favoritesOnly: boolean;
+  minDurationSec: number | null;
+  maxDurationSec: number | null;
+  seasonNumber: number | null;
+  sort: SmartListSort;
+  limit: number;
+}
+
+export interface PodcastListPreview {
+  totalCount: number;
+  limit: number;
+  items: PodcastEpisode[];
+}
+
 export interface PodcastListSummary {
   id: number;
   name: string;
   description: string | null;
+  kind: PodcastListKind;
+  /** Solo en listas inteligentes; nulo en las manuales. */
+  rules: SmartListRules | null;
   revision: number;
   episodeCount: number;
   createdAt: number;

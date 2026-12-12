@@ -9,16 +9,32 @@ import { requireAuth } from "../middleware/auth.js";
 const createSchema = z.object({
   name: z.string(),
   description: z.string().nullable().optional(),
+  kind: z.enum(["manual", "smart"]).optional(),
+  // Las reglas se validan en el servicio (error 400, no 422 de zod).
+  rules: z.unknown().optional(),
 });
 
 const updateSchema = z
   .object({
     name: z.string().optional(),
     description: z.string().nullable().optional(),
+    kind: z.enum(["manual", "smart"]).optional(),
+    rules: z.unknown().optional(),
   })
-  .refine((data) => data.name !== undefined || data.description !== undefined, {
-    message: "Debes indicar name o description",
-  });
+  .refine(
+    (data) =>
+      data.name !== undefined ||
+      data.description !== undefined ||
+      data.kind !== undefined ||
+      data.rules !== undefined,
+    {
+      message: "Debes indicar name, description o rules",
+    },
+  );
+
+const previewSchema = z.object({
+  rules: z.unknown().optional(),
+});
 
 const itemSchema = z.object({
   episodeId: z.number().int().positive(),
@@ -53,6 +69,16 @@ export function podcastListsRouter(ctx: AppContext): Router {
       const raw = req.query.episodeId;
       const episodeId = raw === undefined ? undefined : parseIdQuery(raw, "episodeId");
       res.json({ lists: ctx.podcastLists.list(userId(req), episodeId) });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Antes de las rutas con :listId para que «preview» nunca se lea como id.
+  router.post("/podcasts/lists/preview", auth, (req, res, next) => {
+    try {
+      const body = parseBody(previewSchema, req.body);
+      res.json(ctx.podcastLists.preview(userId(req), body.rules));
     } catch (err) {
       next(err);
     }

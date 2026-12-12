@@ -16,6 +16,7 @@ function config(downloads: boolean): PublicConfig {
       podcastQueue: true,
       podcastFavorites: true,
       podcastLists: true,
+      podcastSmartLists: true,
       podcastStats: true,
       podcastDownloads: downloads,
     },

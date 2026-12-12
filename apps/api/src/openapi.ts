@@ -311,18 +311,85 @@ const podcastQueueSchema = {
   },
 } as const;
 
+const smartListRulesSchema = {
+  type: "object",
+  description:
+    "Reglas de una lista inteligente. Criterios en AND entre grupos y en OR dentro de podcastIds y categories; version debe ser 1 y no se admiten campos desconocidos.",
+  required: [
+    "version",
+    "subscribedOnly",
+    "podcastIds",
+    "categories",
+    "q",
+    "publishedWithinDays",
+    "status",
+    "favoritesOnly",
+    "minDurationSec",
+    "maxDurationSec",
+    "seasonNumber",
+    "sort",
+    "limit",
+  ],
+  properties: {
+    version: { type: "integer", enum: [1] },
+    subscribedOnly: {
+      type: "boolean",
+      description: "Si hay podcastIds, se ignoran las suscripciones y mandan los indicados",
+    },
+    podcastIds: { type: "array", items: { type: "integer" }, maxItems: 200 },
+    categories: { type: "array", items: { type: "string", maxLength: 80 }, maxItems: 20 },
+    q: { type: ["string", "null"], maxLength: 200, description: "Texto en el titulo, sin acentos ni mayusculas" },
+    publishedWithinDays: { type: ["integer", "null"], minimum: 1, maximum: 365 },
+    status: { type: "string", enum: ["all", "unplayed", "in_progress", "completed"] },
+    favoritesOnly: { type: "boolean" },
+    minDurationSec: { type: ["integer", "null"], minimum: 0 },
+    maxDurationSec: { type: ["integer", "null"], minimum: 0 },
+    seasonNumber: { type: ["integer", "null"], minimum: 1 },
+    sort: { type: "string", enum: ["recent", "oldest", "title", "duration_desc", "duration_asc"] },
+    limit: { type: "integer", minimum: 1, maximum: 200 },
+  },
+} as const;
+
 const podcastListSummarySchema = {
   type: "object",
-  required: ["id", "name", "description", "revision", "episodeCount", "createdAt", "updatedAt"],
+  required: [
+    "id",
+    "name",
+    "description",
+    "kind",
+    "rules",
+    "revision",
+    "episodeCount",
+    "createdAt",
+    "updatedAt",
+  ],
   properties: {
     id: { type: "integer" },
     name: { type: "string" },
     description: { type: ["string", "null"] },
-    revision: { type: "integer", description: "Cambia al variar los episodios o su orden" },
+    kind: { type: "string", enum: ["manual", "smart"] },
+    rules: {
+      description: "Reglas normalizadas; solo en listas inteligentes",
+      oneOf: [{ $ref: "#/components/schemas/SmartListRules" }, { type: "null" }],
+    },
+    revision: {
+      type: "integer",
+      description: "Cambia al variar los episodios, su orden o, en inteligentes, las reglas",
+    },
     episodeCount: { type: "integer" },
     createdAt: { type: "integer" },
     updatedAt: { type: "integer" },
     containsEpisode: { type: "boolean", description: "Solo si se consulta con `episodeId`" },
+  },
+} as const;
+
+const podcastListPreviewSchema = {
+  type: "object",
+  required: ["totalCount", "limit", "items"],
+  properties: {
+    totalCount: { type: "integer", description: "Episodios que cumplen las reglas antes del limite" },
+    limit: { type: "integer" },
+    items: { type: "array", items: { $ref: "#/components/schemas/PodcastEpisode" } },
   },
 } as const;
 
@@ -453,6 +520,12 @@ const listIdParam = { name: "listId", in: "path", required: true, schema: { type
 const listNameProperties = {
   name: { type: "string", minLength: 1, maxLength: 100, description: "Unico por usuario" },
   description: { type: ["string", "null"], maxLength: 500 },
+  kind: {
+    type: "string",
+    enum: ["manual", "smart"],
+    description: "Opcional al crear (manual por defecto); inmutable despues",
+  },
+  rules: { $ref: "#/components/schemas/SmartListRules" },
 } as const;
 
 function jsonBody(required: string[], properties: Record<string, unknown>) {
@@ -514,8 +587,29 @@ const podcastListPaths = {
       { "201": listResponse("Lista creada") },
       ["400", "409", "422"],
       {
-        description: "Errores: VALIDATION_ERROR, LIST_NAME_TAKEN, LISTS_LIMIT_REACHED.",
+        description:
+          "Errores: VALIDATION_ERROR, LIST_NAME_TAKEN, LISTS_LIMIT_REACHED. Con kind smart se evaluan rules en el servidor; rules en una manual es VALIDATION_ERROR.",
         requestBody: jsonBody(["name"], listNameProperties),
+      },
+    ),
+  },
+  "/podcasts/lists/preview": {
+    post: listOperation(
+      "Previsualizar reglas de una lista inteligente sin guardar",
+      {
+        "200": {
+          description: "totalCount antes del limite e items tras sort y limit",
+          content: {
+            "application/json": { schema: { $ref: "#/components/schemas/PodcastListPreview" } },
+          },
+        },
+      },
+      ["400"],
+      {
+        description: "Errores: VALIDATION_ERROR si las reglas no superan la validacion estricta.",
+        requestBody: jsonBody([], {
+          rules: { $ref: "#/components/schemas/SmartListRules" },
+        }),
       },
     ),
   },
@@ -524,10 +618,15 @@ const podcastListPaths = {
       parameters: [listIdParam],
     }),
     patch: listOperation(
-      "Renombrar o cambiar la descripcion",
+      "Renombrar, cambiar la descripcion o editar las reglas de una lista inteligente",
       { "200": listResponse("Lista actualizada") },
       ["400", "404", "409", "422"],
-      { parameters: [listIdParam], requestBody: jsonBody([], listNameProperties) },
+      {
+        description:
+          "El kind no se puede cambiar y rules solo vale en listas inteligentes; si las reglas cambian, revision aumenta. Errores: VALIDATION_ERROR.",
+        parameters: [listIdParam],
+        requestBody: jsonBody([], listNameProperties),
+      },
     ),
     delete: listOperation(
       "Borrar una lista",
@@ -545,7 +644,8 @@ const podcastListPaths = {
       },
       ["400", "404", "422"],
       {
-        description: "Errores: LIST_NOT_FOUND, EPISODE_NOT_FOUND, LIST_ITEMS_LIMIT_REACHED.",
+        description:
+          "Errores: LIST_NOT_FOUND, EPISODE_NOT_FOUND, LIST_ITEMS_LIMIT_REACHED, LIST_SMART_READONLY (400) en listas inteligentes.",
         parameters: [listIdParam],
         requestBody: jsonBody(["episodeId"], { episodeId: { type: "integer" } }),
       },
@@ -570,7 +670,8 @@ const podcastListPaths = {
       { "200": listResponse("Lista reordenada") },
       ["400", "404", "409", "422"],
       {
-        description: "Errores: LIST_CONFLICT (revision obsoleta), LIST_MISMATCH.",
+        description:
+          "Errores: LIST_CONFLICT (revision obsoleta), LIST_MISMATCH, LIST_SMART_READONLY (400) en listas inteligentes.",
         parameters: [listIdParam],
         requestBody: jsonBody(["baseRevision", "episodeIds"], {
           baseRevision: { type: "integer" },
@@ -649,6 +750,7 @@ export function buildOpenApi(): Record<string, unknown> {
                           "podcastQueue",
                           "podcastFavorites",
                           "podcastLists",
+                          "podcastSmartLists",
                           "podcastStats",
                           "podcastDownloads",
                         ],
@@ -663,6 +765,7 @@ export function buildOpenApi(): Record<string, unknown> {
                           podcastQueue: { type: "boolean" },
                           podcastFavorites: { type: "boolean" },
                           podcastLists: { type: "boolean" },
+                          podcastSmartLists: { type: "boolean" },
                           podcastStats: { type: "boolean" },
                           podcastDownloads: { type: "boolean" },
                         },
@@ -2909,6 +3012,8 @@ export function buildOpenApi(): Record<string, unknown> {
         PodcastQueue: podcastQueueSchema,
         PodcastListSummary: podcastListSummarySchema,
         PodcastList: podcastListSchema,
+        SmartListRules: smartListRulesSchema,
+        PodcastListPreview: podcastListPreviewSchema,
         PodcastSearchResult: podcastSearchResultSchema,
         PodcastStatsSummary: podcastStatsSummarySchema,
         PodcastStatsTopPodcast: podcastStatsTopPodcastSchema,

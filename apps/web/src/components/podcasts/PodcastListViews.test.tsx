@@ -1,6 +1,7 @@
 import { renderToStaticMarkup } from "react-dom/server";
 import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
+import { defaultSmartListRules } from "../../lib/smartLists.js";
 import type { PodcastEpisode, PodcastList, PodcastListSummary } from "../../lib/types.js";
 import { AddToListPanel } from "./AddToListMenu.js";
 import { ListCards, ListDetailView } from "./PodcastListViews.js";
@@ -40,6 +41,8 @@ const summary: PodcastListSummary = {
   id: 3,
   name: "Viaje",
   description: "Para el coche",
+  kind: "manual",
+  rules: null,
   revision: 1,
   episodeCount: 1,
   createdAt: 1,
@@ -48,8 +51,8 @@ const summary: PodcastListSummary = {
 
 const noop = () => {};
 
-function renderDetail(items: PodcastEpisode[]): string {
-  const list: PodcastList = { ...summary, items };
+function renderDetail(items: PodcastEpisode[], overrides: Partial<PodcastList> = {}): string {
+  const list: PodcastList = { ...summary, items, ...overrides };
   return renderToStaticMarkup(
     <MemoryRouter>
       <ListDetailView
@@ -109,6 +112,28 @@ describe("Detalle de una lista", () => {
     expect(html).toContain("Esta lista está vacía");
     expect(buttonOf(html, "Reproducir lista")).toContain("disabled=");
   });
+
+  it("inteligente: resumen de reglas, sin quitar ni reordenar, con reproducción", () => {
+    const html = renderDetail([episode(1, "Alfa")], {
+      kind: "smart",
+      rules: { ...defaultSmartListRules(), publishedWithinDays: 7 },
+    });
+    expect(html).toContain("Lista inteligente");
+    expect(html).toContain("últimos 7 días");
+    expect(html).not.toContain('aria-label="Quitar de la lista"');
+    expect(html).not.toContain('aria-label="Reordenar episodio"');
+    expect(buttonOf(html, "Reproducir lista")).not.toContain("disabled=");
+  });
+
+  it("inteligente vacía: ninguna regla coincide ahora y reproducir deshabilitado", () => {
+    const html = renderDetail([], {
+      kind: "smart",
+      rules: defaultSmartListRules(),
+    });
+    expect(html).toContain("Sin episodios ahora");
+    expect(html).toContain("Ninguna regla coincide ahora mismo");
+    expect(buttonOf(html, "Reproducir lista")).toContain("disabled=");
+  });
 });
 
 describe("Menú «Añadir a lista»", () => {
@@ -122,6 +147,15 @@ describe("Menú «Añadir a lista»", () => {
     ]);
     expect(html.match(/aria-checked="true"/g)).toHaveLength(1);
     expect(html.match(/aria-checked="false"/g)).toHaveLength(1);
+  });
+
+  it("no ofrece las listas inteligentes", () => {
+    const html = render([
+      { ...summary, id: 8, name: "Automática", kind: "smart", rules: defaultSmartListRules() },
+      { ...summary, id: 4, name: "Cena", containsEpisode: false },
+    ]);
+    expect(html).not.toContain("Automática");
+    expect(html.match(/aria-checked=/g)).toHaveLength(1);
   });
 
   it("sin listas permite crear una", () => {

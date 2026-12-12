@@ -165,8 +165,17 @@ describe("OpenAPI spec", () => {
     }
     expect(spec.components).toHaveProperty("schemas.PodcastList");
     expect(spec.components).toHaveProperty("schemas.PodcastListSummary");
+    expect(spec.components).toHaveProperty("schemas.SmartListRules");
+    expect(spec.components).toHaveProperty("schemas.PodcastListPreview");
+    const schemas = (spec.components as { schemas: Record<string, { required?: string[] }> })
+      .schemas;
+    expect(schemas.PodcastListSummary!.required).toEqual(
+      expect.arrayContaining(["kind", "rules"]),
+    );
+    expect(spec.paths["/podcasts/lists/preview"]).toBeDefined();
+    expect(JSON.stringify(spec.paths)).toContain("LIST_SMART_READONLY");
     const config = JSON.stringify(spec.paths["/config"]);
-    for (const field of ["podcastLists", "podcastListsMax", "podcastListItemsMax"]) {
+    for (const field of ["podcastLists", "podcastSmartLists", "podcastListsMax", "podcastListItemsMax"]) {
       expect(config).toContain(field);
     }
   });

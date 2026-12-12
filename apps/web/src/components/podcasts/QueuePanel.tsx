@@ -41,7 +41,8 @@ interface QueueRowProps {
   podcast: PodcastSummary | undefined;
   /** Controles previos a la portada: asa y posición, o el distintivo del actual. */
   leading: ReactNode;
-  onRemove: (episodeId: number) => void;
+  /** Sin `onRemove` no se muestra el botón de quitar (listas inteligentes). */
+  onRemove?: (episodeId: number) => void;
   removeLabel?: string;
   className?: string;
   style?: CSSProperties;
@@ -129,15 +130,17 @@ function QueueRow({
         pending={favorite.pending}
         onToggle={favorite.toggle}
       />
-      <button
-        type="button"
-        onClick={() => onRemove(episode.id)}
-        title={removeLabel}
-        aria-label={removeLabel}
-        className="inline-flex size-8 items-center justify-center rounded-lg text-muted transition hover:bg-surface-soft hover:text-rose-400"
-      >
-        <Trash2 className="size-4" />
-      </button>
+      {onRemove ? (
+        <button
+          type="button"
+          onClick={() => onRemove(episode.id)}
+          title={removeLabel}
+          aria-label={removeLabel}
+          className="inline-flex size-8 items-center justify-center rounded-lg text-muted transition hover:bg-surface-soft hover:text-rose-400"
+        >
+          <Trash2 className="size-4" />
+        </button>
+      ) : null}
     </li>
   );
 }
@@ -146,7 +149,7 @@ interface SortableQueueItemProps {
   episode: PodcastEpisode;
   podcast: PodcastSummary | undefined;
   index: number;
-  onRemove: (episodeId: number) => void;
+  onRemove?: (episodeId: number) => void;
   dragEnabled: boolean;
   removeLabel?: string;
 }
@@ -201,7 +204,8 @@ interface SortableEpisodeListProps {
   episodes: PodcastEpisode[];
   podcasts: Map<number, PodcastSummary>;
   onReorder: (episodeIds: number[]) => void;
-  onRemove: (episodeId: number) => void;
+  /** Sin `onRemove` las filas no ofrecen quitar (listas inteligentes). */
+  onRemove?: (episodeId: number) => void;
   dragEnabled?: boolean;
   removeLabel?: string;
 }

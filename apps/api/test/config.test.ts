@@ -103,6 +103,7 @@ describe("GET /api/v1/config", () => {
           podcastQueue: false,
           podcastFavorites: false,
           podcastLists: false,
+          podcastSmartLists: false,
           podcastStats: false,
           podcastDownloads: false,
         },
@@ -143,6 +144,7 @@ describe("GET /api/v1/config", () => {
         podcastQueue: true,
         podcastFavorites: true,
         podcastLists: true,
+        podcastSmartLists: true,
         podcastStats: true,
         podcastDownloads: true,
       });

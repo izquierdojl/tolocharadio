@@ -8,7 +8,9 @@ import type {
   PodcastEpisodeSearchPage,
   PodcastHome,
   PodcastList,
+  PodcastListPreview,
   PodcastListSummary,
+  SmartListRules,
   PodcastQueue,
   PodcastQueueCurrent,
   PodcastSearchResult,
@@ -432,15 +434,28 @@ export function fetchPodcastList(listId: number): Promise<{ list: PodcastList }>
 export function createPodcastList(input: {
   name: string;
   description?: string | null;
+  kind?: "manual" | "smart";
+  rules?: SmartListRules;
 }): Promise<{ list: PodcastList }> {
   return api.post<{ list: PodcastList }>("/podcasts/lists", input);
 }
 
 export function updatePodcastList(
   listId: number,
-  input: { name?: string; description?: string | null },
+  input: {
+    name?: string;
+    description?: string | null;
+    kind?: "manual" | "smart";
+    rules?: SmartListRules;
+  },
 ): Promise<{ list: PodcastList }> {
   return api.patch<{ list: PodcastList }>(`/podcasts/lists/${listId}`, input);
+}
+
+export function previewPodcastListRules(
+  rules: SmartListRules,
+): Promise<PodcastListPreview> {
+  return api.post<PodcastListPreview>("/podcasts/lists/preview", { rules });
 }
 
 export function deletePodcastList(listId: number): Promise<{ ok: true }> {
