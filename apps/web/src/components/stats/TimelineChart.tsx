@@ -97,8 +97,8 @@ export function TimelineChartView({
               type="monotone"
               dataKey="totalMs"
               name={seriesName}
-              stroke="#c0883e"
-              fill="#c0883e"
+              stroke="var(--chart-1)"
+              fill="var(--chart-1)"
               fillOpacity={0.28}
               strokeWidth={2}
               dot={false}
@@ -115,7 +115,7 @@ export function TimelineChartView({
               >
                 Máximo: {formatBucketLabel(peak.bucket, granularity)}
               </span>
-              <span className="shrink-0 text-xs text-muted">{formatDurationMs(peak.totalMs)}</span>
+              <span className="shrink-0 text-xs tabular-nums text-muted">{formatDurationMs(peak.totalMs)}</span>
             </li>
           ) : null}
           {minimum && peak && minimum.bucket !== peak.bucket ? (
@@ -126,7 +126,7 @@ export function TimelineChartView({
               >
                 Mínimo con escucha: {formatBucketLabel(minimum.bucket, granularity)}
               </span>
-              <span className="shrink-0 text-xs text-muted">{formatDurationMs(minimum.totalMs)}</span>
+              <span className="shrink-0 text-xs tabular-nums text-muted">{formatDurationMs(minimum.totalMs)}</span>
             </li>
           ) : null}
           {recent && items.length > 1 ? (
@@ -137,14 +137,14 @@ export function TimelineChartView({
               >
                 Último periodo: {formatBucketLabel(recent.bucket, granularity)}
               </span>
-              <span className="shrink-0 text-xs text-muted">{formatDurationMs(recent.totalMs)}</span>
+              <span className="shrink-0 text-xs tabular-nums text-muted">{formatDurationMs(recent.totalMs)}</span>
             </li>
           ) : null}
           <li className="flex items-baseline justify-between gap-2 text-sm">
             <span className="truncate text-foreground" title="Total del periodo">
               Total del periodo
             </span>
-            <span className="shrink-0 text-xs text-muted">{formatDurationMs(totalMs)}</span>
+            <span className="shrink-0 text-xs tabular-nums text-muted">{formatDurationMs(totalMs)}</span>
           </li>
         </ul>
       </>

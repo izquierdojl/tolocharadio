@@ -3,7 +3,10 @@ import { api } from "../lib/api.js";
 import type { UserTheme } from "../lib/types.js";
 import { useAuthStore } from "./auth.js";
 
-const STORAGE_KEY = "tolocha:theme";
+// Duplicados en el script en línea de `apps/web/index.html`, que aplica el tema
+// antes del primer pintado; `theme.test.ts` comprueba que coinciden.
+export const STORAGE_KEY = "tolocha:theme";
+export const THEME_COLORS: Record<UserTheme, string> = { dark: "#0f1a12", light: "#eef3ef" };
 const DEFAULT_THEME: UserTheme = "dark";
 
 interface ThemeState {
@@ -34,7 +37,7 @@ function applyDocumentTheme(theme: UserTheme): void {
   if (typeof document === "undefined") return;
   document.documentElement.dataset.theme = theme;
   const meta = document.querySelector('meta[name="theme-color"]');
-  meta?.setAttribute("content", theme === "dark" ? "#0f1a12" : "#eef3ef");
+  meta?.setAttribute("content", THEME_COLORS[theme]);
 }
 
 export function getInitialTheme(): UserTheme {

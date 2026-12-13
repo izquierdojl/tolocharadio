@@ -17,11 +17,11 @@ export function RecentEpisodesList({ items }: { items: PodcastStatsRecent[] }) {
           key={`${item.episodeId}-${item.startedAt}-${index}`}
           className="flex items-center gap-3 rounded-xl border border-line bg-surface p-3"
         >
-          <PodcastCover src={item.imageUrl} className="size-10 shrink-0 rounded-lg border border-line" />
+          <PodcastCover src={item.imageUrl} name={item.podcastTitle} className="size-10 shrink-0 rounded-lg border border-line" />
           <div className="flex min-w-0 flex-1 flex-col gap-1">
             <div className="flex items-baseline justify-between gap-2">
               <span className="truncate text-sm font-medium text-foreground" title={item.episodeTitle}>{item.episodeTitle}</span>
-              <span className="shrink-0 text-xs text-muted">{formatDurationMs(item.listenedMs)}</span>
+              <span className="shrink-0 text-xs tabular-nums text-muted">{formatDurationMs(item.listenedMs)}</span>
             </div>
             <div className="flex items-center justify-between gap-2">
               <span className="truncate text-xs text-faint" title={item.podcastTitle}>{item.podcastTitle}</span>

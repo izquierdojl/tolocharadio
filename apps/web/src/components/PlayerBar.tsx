@@ -6,6 +6,7 @@ import {
   Mic,
   Pause,
   Play,
+  Radio,
   RotateCcw,
   Volume2,
   VolumeX,
@@ -15,6 +16,33 @@ import { useNowPlaying } from "../hooks/useNowPlaying.js";
 import { useEpisodeDetailStore } from "../stores/episodeDetail.js";
 import { usePlayerStore } from "../stores/player.js";
 import { EpisodePlayerControls } from "./podcasts/EpisodePlayerControls.js";
+import { Artwork } from "./Artwork.js";
+import { SierraEmblem } from "./SierraEmblem.js";
+
+/** Silueta de la sierra como horizonte del reproductor: decorativa y sin capturar clics. */
+function MountainRidge() {
+  return (
+    <svg
+      className="pointer-events-none absolute inset-x-0 bottom-full h-6 w-full text-pine-900 sm:h-8"
+      viewBox="0 0 1200 120"
+      preserveAspectRatio="none"
+      aria-hidden="true"
+    >
+      <path
+        d="M0 120 L200 30 L340 90 L520 10 L700 80 L860 25 L1050 95 L1200 45 L1200 120 Z"
+        fill="currentColor"
+      />
+      {/* Perfil de la cresta: la define también sobre el fondo oscuro. */}
+      <polyline
+        points="0,120 200,30 340,90 520,10 700,80 860,25 1050,95 1200,45"
+        fill="none"
+        className="stroke-pine-700"
+        strokeWidth="1.5"
+        vectorEffect="non-scaling-stroke"
+      />
+    </svg>
+  );
+}
 
 export function PlayerBar() {
   const {
@@ -76,7 +104,8 @@ export function PlayerBar() {
 
   if (!station && !isPodcast) {
     return (
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-pine-800 bg-pine-900/90 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4 backdrop-blur">
+      <div className="fixed inset-x-0 bottom-0 z-40 bg-pine-900 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4">
+        <MountainRidge />
         <div className="mx-auto flex max-w-6xl items-center justify-between text-sm text-pine-400">
           <span className="hidden sm:inline">Elige una emisora o episodio para empezar a escuchar</span>
           <span className="sm:hidden">Elige una emisora para escuchar</span>
@@ -90,30 +119,28 @@ export function PlayerBar() {
     : (station?.favicon ?? null);
 
   return (
-    <div className="slide-up-enter fixed inset-x-0 bottom-0 z-40 border-t border-pine-800 bg-gradient-to-r from-pine-900 via-pine-850 to-pine-900/95 px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 md:px-6">
+    <div className="slide-up-enter fixed inset-x-0 bottom-0 z-40 bg-pine-900 px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 md:px-6">
+      <MountainRidge />
       <div className="mx-auto flex max-w-6xl flex-col gap-2">
         <div className="flex items-center gap-3 md:gap-4">
-          {coverUrl ? (
-            <img
+          {!isPodcast && station?.isCustom ? (
+            <SierraEmblem decorative className="size-12 shrink-0 rounded-xl" />
+          ) : (
+            <Artwork
+              key={coverUrl ?? (isPodcast ? episode.id : station?.id)}
               src={coverUrl}
-              alt=""
-              referrerPolicy="no-referrer"
-              loading="lazy"
-              onError={(e) => {
-                (e.target as HTMLImageElement).style.display = "none";
-              }}
-              className="size-12 shrink-0 rounded-xl bg-pine-800 object-cover"
+              name={isPodcast ? podcast.title : station?.name}
+              fit={isPodcast ? "cover" : "contain"}
+              island
+              className="size-12 shrink-0 rounded-xl bg-pine-800"
+              icon={isPodcast ? <Mic className="size-5" /> : <Radio className="size-5" />}
             />
-          ) : isPodcast ? (
-            <div className="flex size-12 shrink-0 items-center justify-center rounded-xl bg-pine-800 text-ochre-400">
-              <Mic className="size-5" />
-            </div>
-          ) : null}
+          )}
 
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex items-center gap-2">
               <span
-                className={`shrink-0 rounded px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider ${
                   isPodcast
                     ? "bg-ochre-500/20 text-ochre-300"
                     : "bg-pine-700/80 text-pine-200"
@@ -159,7 +186,7 @@ export function PlayerBar() {
               </span>
             )}
             {!isPodcast && !statusText && technicalBits.length > 0 && (
-              <span className="hidden truncate text-xs text-pine-500 sm:block">
+              <span className="hidden truncate text-xs tabular-nums text-pine-500 sm:block">
                 {technicalBits.join(" · ")}
               </span>
             )}
@@ -197,7 +224,7 @@ export function PlayerBar() {
               type="button"
               onClick={canRetry ? retry : toggle}
               title={canRetry ? "Reintentar" : isPlaying ? "Pausar" : "Reproducir"}
-              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-ochre-500 text-pine-950 shadow-lg shadow-ochre-900/30 transition-all duration-150 active:scale-95 hover:scale-105 hover:bg-ochre-400"
+              className="flex size-11 shrink-0 items-center justify-center rounded-full bg-ochre-500 text-pine-950 shadow-[0_10px_15px_-3px_rgb(74_51_20/0.3)] transition-all duration-150 active:scale-95 hover:scale-105 hover:bg-ochre-400"
             >
               {isBuffering && !canRetry ? (
                 <Loader2 className="size-5 animate-spin" />

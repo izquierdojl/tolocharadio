@@ -48,7 +48,7 @@ export function ConfirmDialog({
     >
       <div
         ref={panelRef}
-        className="dialog-pop-enter w-full max-w-sm rounded-2xl border border-line bg-surface-raised p-5 shadow-2xl shadow-black/40"
+        className="dialog-pop-enter w-full max-w-sm rounded-2xl border border-line bg-surface-raised p-5 shadow-lg"
       >
         <h2 id={titleId} className="text-lg font-semibold text-foreground">
           {title}

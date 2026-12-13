@@ -101,17 +101,16 @@ export const WEEKDAY_LABELS = [
 
 export const WEEKDAY_SHORT = ["L", "M", "X", "J", "V", "S", "D"] as const;
 
+/** Series de gráficos: variables por tema (`--chart-1` … `--chart-8` en index.css). */
 export const CHART_COLORS = [
-  "#c0883e",
-  "#5f8f73",
-  "#7a9a3d",
-  "#b5772e",
-  "#63906f",
-  "#a67430",
-  "#45755a",
-  "#b98a4f",
-  "#758f3e",
-  "#8a5f26",
+  "var(--chart-1)",
+  "var(--chart-2)",
+  "var(--chart-3)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-6)",
+  "var(--chart-7)",
+  "var(--chart-8)",
 ] as const;
 
 /** Estilo compartido de los tooltips de Recharts, ligado a los tokens del tema. */

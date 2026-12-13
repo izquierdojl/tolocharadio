@@ -2,6 +2,7 @@ import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis
 import { Radio } from "lucide-react";
 import { useStatsTop } from "../../hooks/useStats.js";
 import { CHART_COLORS, TOOLTIP_STYLE, formatDurationMs, type StatsRange } from "../../lib/stats.js";
+import { Artwork } from "../Artwork.js";
 import { SectionCard } from "./SectionCard.js";
 
 export function TopStations({ range }: { range: StatsRange }) {
@@ -59,22 +60,17 @@ export function TopStations({ range }: { range: StatsRange }) {
       <ul className="flex flex-col gap-2">
         {items.slice(0, 5).map((item) => (
           <li key={item.station.id} className="flex items-center gap-3">
-            {item.station.favicon ? (
-              <img
-                src={item.station.favicon}
-                alt=""
-                loading="lazy"
-                className="size-8 shrink-0 rounded-lg border border-line bg-surface object-cover"
-              />
-            ) : (
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-pine-800 text-pine-300">
-                <Radio className="size-4" />
-              </span>
-            )}
+            <Artwork
+              src={item.station.favicon}
+              name={item.station.name}
+              fit="contain"
+              className="size-8 shrink-0 rounded-lg border border-line bg-surface-soft"
+              icon={<Radio className="size-4 opacity-80" />}
+            />
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="truncate text-sm font-medium text-foreground" title={item.station.name}>{item.station.name}</span>
-                <span className="shrink-0 text-xs text-muted">{formatDurationMs(item.totalMs)}</span>
+                <span className="shrink-0 text-xs tabular-nums text-muted">{formatDurationMs(item.totalMs)}</span>
               </div>
               <div
                 className="h-1.5 overflow-hidden rounded-full bg-surface-soft"

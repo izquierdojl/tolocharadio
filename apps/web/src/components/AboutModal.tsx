@@ -45,7 +45,7 @@ export function AboutModal({ open, onClose }: AboutModalProps) {
     >
       <div
         ref={dialogRef}
-        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-sm flex-col overflow-hidden rounded-2xl border border-line bg-surface-raised shadow-2xl shadow-black/40"
+        className="flex max-h-[calc(100dvh-2rem)] w-full max-w-sm flex-col overflow-hidden rounded-2xl border border-line bg-surface-raised shadow-lg"
       >
         <div className="flex shrink-0 items-center justify-between border-b border-line px-5 py-4">
           <h2 id="about-modal-title" className="text-lg font-semibold text-foreground">

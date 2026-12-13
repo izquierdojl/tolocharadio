@@ -4,7 +4,7 @@ import { summarizeSmartListRules } from "../../lib/smartLists.js";
 import type { PodcastList, PodcastListSummary, PodcastSummary } from "../../lib/types.js";
 import { EmptyState } from "../EmptyState.js";
 import { SortableEpisodeList } from "./QueuePanel.js";
-import { btnPrimary, btnSecondary } from "../uiClasses.js";
+import { btnPrimary, btnSecondary, cardInteractive } from "../uiClasses.js";
 
 const iconButton =
   "inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-muted transition hover:bg-surface-soft hover:text-foreground";
@@ -35,7 +35,7 @@ export function ListCards({ lists, onEdit, onDelete }: ListCardsProps) {
       {lists.map((list) => (
         <li
           key={list.id}
-          className="flex items-center gap-2 rounded-xl border border-line bg-surface-raised p-3 transition hover:border-pine-600"
+          className={`flex items-center gap-2 rounded-xl bg-surface-raised p-3 ${cardInteractive}`}
         >
           <Link to={`/podcasts/listas/${list.id}`} className="min-w-0 flex-1">
             <h2 className="truncate font-semibold text-foreground" title={list.name}>{list.name}</h2>

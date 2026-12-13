@@ -25,7 +25,7 @@ function SummaryCard({ icon, label, value, hint }: SummaryCardProps) {
       </span>
       <div className="flex min-w-0 flex-col">
         <span className="text-xs text-muted">{label}</span>
-        <span className="truncate text-lg font-semibold text-foreground" title={value}>{value}</span>
+        <span className="truncate text-lg font-semibold tabular-nums text-foreground" title={value}>{value}</span>
         {hint ? (
           <span className="truncate text-xs text-faint" title={hint}>
             {hint}

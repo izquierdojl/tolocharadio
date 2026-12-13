@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { Podcast as PodcastIcon, Rss } from "lucide-react";
 import type { PodcastSummary } from "../../lib/types.js";
 import { PodcastCover } from "./PodcastCover.js";
-import { badge } from "../uiClasses.js";
+import { badge, cardInteractive } from "../uiClasses.js";
 
 interface PodcastListItemProps {
   podcast: PodcastSummary;
@@ -11,12 +11,12 @@ interface PodcastListItemProps {
 
 export function PodcastListItem({ podcast, action }: PodcastListItemProps) {
   return (
-    <article className="group flex items-center gap-3 rounded-xl border border-line bg-surface-raised p-2.5 transition hover:border-pine-600 hover:bg-surface-soft focus-within:border-pine-600">
+    <article className={`group flex items-center gap-3 rounded-xl bg-surface-raised p-2.5 hover:bg-surface-soft ${cardInteractive}`}>
       <Link
         to={`/podcasts/${podcast.id}`}
-        className="relative block size-12 shrink-0 overflow-hidden rounded-lg bg-pine-800"
+        className="relative block size-12 shrink-0 overflow-hidden rounded-lg bg-surface-soft"
       >
-        <PodcastCover src={podcast.imageUrl} alt={podcast.title} className="size-full" />
+        <PodcastCover src={podcast.imageUrl} name={podcast.title} alt={podcast.title} className="size-full" />
       </Link>
 
       <div className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -36,7 +36,7 @@ export function PodcastListItem({ podcast, action }: PodcastListItemProps) {
             {podcast.episodeCount} {podcast.episodeCount === 1 ? "episodio" : "episodios"}
           </span>
           {podcast.isSubscribed ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-ochre-500/15 px-2 py-0.5 text-[10px] uppercase tracking-wide text-brand">
+            <span className="inline-flex items-center gap-1 rounded-full bg-ochre-500/15 px-2 py-0.5 text-[11px] uppercase tracking-wide text-brand">
               <Rss className="size-3" />
               Suscrito
             </span>

@@ -63,7 +63,7 @@ export function GenreChart({ range }: { range: StatsRange }) {
               aria-hidden="true"
             />
             <span className="min-w-0 flex-1 truncate text-foreground" title={item.genre}>{item.genre}</span>
-            <span className="shrink-0 text-xs text-muted">{formatDurationMs(item.totalMs)}</span>
+            <span className="shrink-0 text-xs tabular-nums text-muted">{formatDurationMs(item.totalMs)}</span>
           </li>
         ))}
       </ul>
@@ -100,7 +100,7 @@ export function CountryChart({ range }: { range: StatsRange }) {
             <div className="flex min-w-0 flex-1 flex-col gap-1">
               <div className="flex items-baseline justify-between gap-2">
                 <span className="truncate text-sm font-medium text-foreground" title={item.country}>{item.country}</span>
-                <span className="shrink-0 text-xs text-muted">{formatDurationMs(item.totalMs)}</span>
+                <span className="shrink-0 text-xs tabular-nums text-muted">{formatDurationMs(item.totalMs)}</span>
               </div>
               <div
                 className="h-1.5 overflow-hidden rounded-full bg-surface-soft"

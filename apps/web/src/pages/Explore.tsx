@@ -72,7 +72,7 @@ function FilterControl({ id, ariaLabel, value, options, degraded, placeholder, o
           className={inputClass}
         />
         {degraded ? (
-          <p id={`${id}-warn`} className="text-[10px] leading-tight text-danger-text">
+          <p id={`${id}-warn`} className="text-[11px] leading-tight text-danger-text">
             No se pudo cargar la lista; escribe el valor manualmente
           </p>
         ) : null}

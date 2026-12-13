@@ -14,6 +14,7 @@ import { EpisodeRow } from "../../components/podcasts/EpisodeRow.js";
 import { PodcastCover } from "../../components/podcasts/PodcastCover.js";
 import { SearchInput } from "../../components/SearchInput.js";
 import { EmptyState } from "../../components/EmptyState.js";
+import { isSafeImageUrl } from "../../lib/artwork.js";
 import { RowSkeleton, Skeleton } from "../../components/Skeleton.js";
 import { btnPrimary, btnRetry, btnSecondary, badge, selectClass } from "../../components/uiClasses.js";
 
@@ -42,6 +43,8 @@ export function PodcastShow() {
   const [searchTerm, setSearchTerm] = useState("");
   const [offset, setOffset] = useState(0);
   const [confirmUnsubscribeOpen, setConfirmUnsubscribeOpen] = useState(false);
+  // URL de portada que falló: sin ella no se monta el halo ambiental.
+  const [failedCover, setFailedCover] = useState<string | null>(null);
 
   const podcastQuery = useQuery({
     queryKey: ["podcast", podcastId],
@@ -133,6 +136,7 @@ export function PodcastShow() {
 
   const podcast = podcastQuery.data.podcast;
   const page = episodesQuery.data;
+  const showHalo = isSafeImageUrl(podcast.imageUrl) && failedCover !== podcast.imageUrl;
 
   return (
     <section className="flex flex-col gap-6">
@@ -145,9 +149,29 @@ export function PodcastShow() {
         Volver
       </button>
 
-      <header className="flex flex-col gap-4 rounded-2xl border border-line bg-surface-raised p-4 sm:flex-row">
-        <div className="aspect-square w-full max-w-44 shrink-0 overflow-hidden rounded-xl bg-pine-800">
-          <PodcastCover src={podcast.imageUrl} alt={podcast.title} className="size-full" />
+      <header className="relative isolate flex flex-col gap-4 overflow-hidden rounded-2xl border border-line bg-surface-raised p-4 sm:flex-row">
+        {showHalo ? (
+          <>
+            {/* Halo ambiental: la propia portada difuminada tras la cabecera, con velo para legibilidad. */}
+            <img
+              src={podcast.imageUrl ?? undefined}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              className="pointer-events-none absolute inset-0 -z-10 size-full scale-125 object-cover opacity-45 blur-3xl saturate-150"
+            />
+            <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-surface-raised/55" />
+          </>
+        ) : null}
+        <div className="aspect-square w-full max-w-44 shrink-0 overflow-hidden rounded-xl bg-surface-soft shadow-md">
+          <PodcastCover
+            src={podcast.imageUrl}
+            name={podcast.title}
+            alt={podcast.title}
+            className="size-full"
+            onError={() => setFailedCover(podcast.imageUrl)}
+          />
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <h1 className="text-2xl font-bold tracking-tight text-foreground">{podcast.title}</h1>

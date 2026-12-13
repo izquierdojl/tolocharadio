@@ -1,6 +1,7 @@
 import { CheckCircle2 } from "lucide-react";
 import { Link, Navigate } from "react-router-dom";
 import { defaultEntryPath } from "../lib/defaultView.js";
+import { btnPrimary, btnSecondary } from "../components/uiClasses.js";
 import { useAuthStore } from "../stores/auth.js";
 
 function SierraIllustration() {
@@ -87,13 +88,13 @@ export function Home() {
           <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:justify-center lg:justify-start">
             <Link
               to="/registro"
-              className="inline-flex items-center justify-center gap-2 rounded-xl bg-ochre-500 px-6 py-3 text-sm font-semibold text-pine-950 transition hover:bg-ochre-400"
+              className={btnPrimary}
             >
               Crear cuenta
             </Link>
             <Link
               to="/login"
-              className="inline-flex items-center justify-center gap-2 rounded-xl border border-line-strong px-6 py-3 text-sm font-medium text-foreground transition hover:bg-surface-soft"
+              className={btnSecondary}
             >
               Iniciar sesión
             </Link>
@@ -112,7 +113,7 @@ export function Home() {
         <ul className="mt-3 flex flex-col gap-2 text-soft">
           {PERMITS.map((permit) => (
             <li key={permit} className="flex items-start gap-2">
-              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-ochre-400" />
+              <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-brand" />
               <span>{permit}</span>
             </li>
           ))}

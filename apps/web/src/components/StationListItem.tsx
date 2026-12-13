@@ -3,31 +3,30 @@ import { toast } from "sonner";
 import type { Station } from "../lib/types.js";
 import { formatAbsoluteDate, timeAgo } from "../lib/time.js";
 import { usePlayerStore } from "../stores/player.js";
+import { Artwork } from "./Artwork.js";
 import { FavoriteButton } from "./FavoriteButton.js";
 import { SierraEmblem } from "./SierraEmblem.js";
-import { badge } from "./uiClasses.js";
+import { badge, cardInteractive } from "./uiClasses.js";
 
 export function StationListItem({ station, isEditing = false, playedAt }: { station: Station; isEditing?: boolean; playedAt?: number }) {
   const play = usePlayerStore((s) => s.play);
   const isPlaying = usePlayerStore((s) => s.isPlaying && s.station?.id === station.id);
 
   return (
-    <article className={`group flex items-center gap-3 rounded-xl border border-line bg-surface-raised p-2.5 transition-all duration-200 hover:-translate-y-px hover:border-pine-600 hover:bg-surface-soft focus-within:border-pine-600 ${isEditing ? "editing-border" : ""}`}>
+    <article className={`group flex items-center gap-3 rounded-xl bg-surface-raised p-2.5 hover:bg-surface-soft ${cardInteractive} ${isEditing ? "editing-border" : ""}`}>
       <div className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-lg bg-surface-soft">
         {station.isCustom ? (
           <SierraEmblem className="size-9 rounded-md" />
-        ) : station.favicon ? (
-          <img
-            src={station.favicon}
-            alt=""
-            loading="lazy"
-            onError={(e) => {
-              (e.target as HTMLImageElement).style.display = "none";
-            }}
-            className="size-full object-contain p-1.5"
-          />
         ) : (
-          <Radio className="size-5 text-pine-400" />
+          <Artwork
+            src={station.favicon}
+            name={station.name}
+            fit="contain"
+            className="size-full"
+            imgClassName="p-1.5"
+            showInitials={false}
+            icon={<Radio className="size-5 opacity-80" />}
+          />
         )}
         {!isEditing && (
           <button
@@ -79,7 +78,7 @@ export function StationListItem({ station, isEditing = false, playedAt }: { stat
       </div>
 
       {station.bitrate ? (
-        <span className="hidden text-xs text-faint sm:inline">{station.bitrate} kbps</span>
+        <span className="hidden text-xs tabular-nums text-faint sm:inline">{station.bitrate} kbps</span>
       ) : null}
       {!isEditing && <FavoriteButton station={station} />}
     </article>

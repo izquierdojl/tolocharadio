@@ -11,7 +11,7 @@ import { EpisodeQueueMenu } from "./EpisodeQueueMenu.js";
 import { PodcastCover } from "./PodcastCover.js";
 import { useEpisodeFavorite } from "./useEpisodeFavorite.js";
 import { useEpisodePlayback } from "./useEpisodePlayback.js";
-import { progressBar, progressTrack } from "../uiClasses.js";
+import { cardInteractive, progressBar, progressTrack } from "../uiClasses.js";
 
 interface EpisodeRowProps {
   episode: PodcastEpisode;
@@ -48,11 +48,13 @@ export function EpisodeRow({ episode, podcast, showPodcast = false, onDismiss }:
   return (
     <article
       onClick={handleCardClick}
-      className="flex cursor-pointer gap-3 rounded-xl border border-line bg-surface-raised p-3 transition hover:border-pine-600"
+      className={`flex cursor-pointer gap-3 rounded-xl bg-surface-raised p-3 ${cardInteractive}`}
     >
-      <div className="relative hidden size-16 shrink-0 overflow-hidden rounded-lg bg-pine-800 sm:block">
+      <div className="relative hidden size-16 shrink-0 overflow-hidden rounded-lg bg-surface-soft sm:block">
         <PodcastCover
           src={episode.imageUrl ?? podcast.imageUrl}
+          name={podcast.title}
+          showInitials={false}
           alt=""
           className="size-full"
         />
@@ -108,7 +110,7 @@ export function EpisodeRow({ episode, podcast, showPodcast = false, onDismiss }:
                 {episode.title}
               </button>
             </h3>
-            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-faint">
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs tabular-nums text-faint">
               {published ? <span>{published}</span> : null}
               {duration ? <span>{duration}</span> : null}
               {progress?.completed ? (

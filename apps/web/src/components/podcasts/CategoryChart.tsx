@@ -31,7 +31,7 @@ export function CategoryChartList({ items }: { items: PodcastStatsCategory[] }) 
             aria-hidden="true"
           />
           <span className="min-w-0 flex-1 truncate text-foreground" title={item.category}>{item.category}</span>
-          <span className="shrink-0 text-xs text-muted">{formatDurationMs(item.totalMs)}</span>
+          <span className="shrink-0 text-xs tabular-nums text-muted">{formatDurationMs(item.totalMs)}</span>
         </li>
       ))}
     </ul>

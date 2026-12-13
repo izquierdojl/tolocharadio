@@ -3,37 +3,33 @@ import { toast } from "sonner";
 import type { Station } from "../lib/types.js";
 import { formatAbsoluteDate, timeAgo } from "../lib/time.js";
 import { usePlayerStore } from "../stores/player.js";
+import { Artwork } from "./Artwork.js";
 import { FavoriteButton } from "./FavoriteButton.js";
 import { SierraEmblem } from "./SierraEmblem.js";
-import { badge } from "./uiClasses.js";
+import { badge, cardInteractive, cardLift } from "./uiClasses.js";
 
 export function StationCard({ station, isEditing = false, playedAt }: { station: Station; isEditing?: boolean; playedAt?: number }) {
   const play = usePlayerStore((s) => s.play);
   const isPlaying = usePlayerStore((s) => s.isPlaying && s.station?.id === station.id);
 
   return (
-    <article className={`group relative flex flex-col overflow-hidden rounded-2xl border border-line bg-surface-raised transition-all duration-200 hover:-translate-y-0.5 hover:border-pine-600 hover:shadow-xl hover:shadow-black/30 focus-within:-translate-y-0.5 ${isEditing ? "editing-border" : ""}`}>
+    <article className={`group relative flex flex-col overflow-hidden rounded-2xl bg-surface-raised ${cardInteractive} ${cardLift} ${isEditing ? "editing-border" : ""}`}>
       <div className="relative aspect-video w-full overflow-hidden bg-surface-soft">
         {station.isCustom ? (
           <div className="flex size-full items-center justify-center bg-gradient-to-br from-pine-600 to-pine-800">
             <SierraEmblem className="size-24 rounded-2xl" />
           </div>
-        ) : station.favicon ? (
-          <img
-            src={station.favicon}
-            alt=""
-            loading="lazy"
-            onError={(e) => {
-              (e.target as HTMLImageElement).style.display = "none";
-            }}
-            className="size-full object-contain p-6 transition-transform duration-200 group-hover:scale-105"
-          />
         ) : (
-          <div className="flex size-full items-center justify-center bg-gradient-to-br from-pine-700 to-pine-900">
-            <Radio className="size-8 text-pine-400" />
-          </div>
+          <Artwork
+            src={station.favicon}
+            name={station.name}
+            fit="contain"
+            className="size-full"
+            imgClassName="p-6 transition-transform duration-200 motion-safe:group-hover:scale-105 motion-safe:group-focus-within:scale-105"
+            icon={<Radio className="size-8 opacity-80" />}
+          />
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-pine-950/45 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-pine-950/30 via-transparent to-transparent" />
         {!isEditing && (
           <button
             type="button"
@@ -80,7 +76,7 @@ export function StationCard({ station, isEditing = false, playedAt }: { station:
             </span>
           ))}
           {station.bitrate ? (
-            <span className="ml-auto text-xs text-faint">{station.bitrate} kbps</span>
+            <span className="ml-auto text-xs tabular-nums text-faint">{station.bitrate} kbps</span>
           ) : null}
         </div>
         {playedAt != null && (

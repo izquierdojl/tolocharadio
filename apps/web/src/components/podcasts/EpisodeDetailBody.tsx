@@ -41,8 +41,8 @@ export function EpisodeDetailBody({
   return (
     <>
       <div className="flex flex-col gap-4 sm:flex-row">
-        <div className="h-32 w-32 shrink-0 overflow-hidden rounded-xl bg-pine-800 sm:h-36 sm:w-36">
-          <PodcastCover src={episode.imageUrl ?? podcast.imageUrl} alt="" className="size-full" />
+        <div className="h-32 w-32 shrink-0 overflow-hidden rounded-xl bg-surface-soft sm:h-36 sm:w-36">
+          <PodcastCover src={episode.imageUrl ?? podcast.imageUrl} name={podcast.title} alt="" className="size-full" />
         </div>
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <h2
@@ -56,7 +56,7 @@ export function EpisodeDetailBody({
             {episodeDuration ? <span>{episodeDuration}</span> : null}
             {seasonEpisode ? <span>{seasonEpisode}</span> : null}
             {episode.explicit ? (
-              <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-danger-text">
+              <span className="rounded-full bg-rose-500/15 px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-danger-text">
                 Explícito
               </span>
             ) : null}
@@ -71,7 +71,7 @@ export function EpisodeDetailBody({
               <div className={`w-full ${progressTrack}`}>
                 <div className={progressBar} style={{ width: `${progressPct}%` }} />
               </div>
-              <p className="text-xs text-faint">
+              <p className="text-xs tabular-nums text-faint">
                 {positionLabel ?? "0:00"} de {totalLabel ?? "duración desconocida"}
               </p>
             </div>

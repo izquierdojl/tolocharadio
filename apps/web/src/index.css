@@ -41,10 +41,14 @@
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-brand: var(--brand);
-  --color-mountain: var(--mountain);
   --color-danger: var(--danger);
   --color-danger-text: var(--danger-text);
   --color-success-text: var(--success-text);
+
+  /* Elevación por tema (`--elev-*` en cada tema): rehace shadow-sm/md/lg. */
+  --shadow-sm: var(--elev-sm);
+  --shadow-md: var(--elev-md);
+  --shadow-lg: var(--elev-lg);
 }
 
 :root,
@@ -53,7 +57,7 @@
 
   --surface: var(--color-pine-950);
   --surface-raised: var(--color-pine-900);
-  --surface-soft: rgb(15 26 18 / 0.5);
+  --surface-soft: var(--color-pine-850);
   --foreground: var(--color-pine-100);
   --muted: #74a288;
   --soft: var(--color-pine-300);
@@ -66,7 +70,32 @@
   --line-strong: var(--color-pine-700);
 
   --brand: var(--color-ochre-400);
-  --mountain: rgb(32 58 40 / 0.45);
+
+  --elev-sm: 0 1px 2px rgb(0 0 0 / 0.35);
+  --elev-md: 0 10px 24px -10px rgb(0 0 0 / 0.6);
+  --elev-lg: 0 20px 44px -14px rgb(0 0 0 / 0.7);
+
+  /* Monogramas (lib/monogram.ts): pino, musgo, ocre, arcilla, pizarra, ciruela,
+     verde azulado, arena. Contraste de --mono-fg sobre cada tono >= 5,8:1. */
+  --mono-0: #2c4f38;
+  --mono-1: #4a5a2a;
+  --mono-2: #7a5520;
+  --mono-3: #7a3e2e;
+  --mono-4: #34495e;
+  --mono-5: #5a3a5e;
+  --mono-6: #22555a;
+  --mono-7: #6b5d45;
+  --mono-fg: #f0f5f1;
+
+  /* Series de gráficos (lib/stats.ts): >= 4,8:1 sobre las superficies oscuras. */
+  --chart-1: #c0883e;
+  --chart-2: #5f8f73;
+  --chart-3: #9aae63;
+  --chart-4: #c46f4f;
+  --chart-5: #6f8fb0;
+  --chart-6: #a07aa6;
+  --chart-7: #4f9a9a;
+  --chart-8: #b8a27a;
 
   --emblem-badge-a: #08100b;
   --emblem-badge-b: #203a28;
@@ -101,7 +130,31 @@
   --line-strong: #c4d4c9;
 
   --brand: var(--color-ochre-700);
-  --mountain: #b4c9b9;
+
+  --elev-sm: 0 1px 2px rgb(18 52 36 / 0.08);
+  --elev-md: 0 10px 24px -10px rgb(18 52 36 / 0.22);
+  --elev-lg: 0 20px 44px -14px rgb(18 52 36 / 0.28);
+
+  /* Monogramas en claro: mismos tonos en pastel. Contraste >= 9,6:1. */
+  --mono-0: #cfe0d4;
+  --mono-1: #dde3c4;
+  --mono-2: #f1dfbf;
+  --mono-3: #f0d3c8;
+  --mono-4: #d3dce6;
+  --mono-5: #e3d5e6;
+  --mono-6: #cbe3e2;
+  --mono-7: #e8e0d0;
+  --mono-fg: #123424;
+
+  /* Series de gráficos en claro: un paso más oscuras, >= 3,6:1 sobre el fondo. */
+  --chart-1: #a67430;
+  --chart-2: #3c6a4d;
+  --chart-3: #6b7d2f;
+  --chart-4: #a3503a;
+  --chart-5: #46698d;
+  --chart-6: #7d5585;
+  --chart-7: #2f7676;
+  --chart-8: #8a7350;
 
   --danger: #be123c;
   --danger-text: #be123c;
@@ -124,6 +177,19 @@
   --art-pine-a: var(--color-pine-600);
   --art-pine-b: var(--color-pine-700);
   --art-pine-c: var(--color-pine-800);
+}
+
+/* Isla oscura (reproductor): monogramas con los tonos oscuros en ambos temas. */
+.tone-island {
+  --mono-0: #2c4f38;
+  --mono-1: #4a5a2a;
+  --mono-2: #7a5520;
+  --mono-3: #7a3e2e;
+  --mono-4: #34495e;
+  --mono-5: #5a3a5e;
+  --mono-6: #22555a;
+  --mono-7: #6b5d45;
+  --mono-fg: #f0f5f1;
 }
 
 html,
@@ -160,6 +226,16 @@ body {
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
+}
+
+/* Iniciales del monograma (components/Artwork.tsx): escalan con su contenedor. */
+.monogram-text {
+  font-size: 1rem;
+  font-size: 34cqmin;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  user-select: none;
 }
 
 .drag-handle {

@@ -79,8 +79,8 @@ function QueueRow({
       className={`flex items-center gap-2 rounded-xl border bg-surface-raised p-2.5 ${className}`}
     >
       {leading}
-      <div className="size-10 shrink-0 overflow-hidden rounded-lg bg-pine-800">
-        <PodcastCover src={episode.imageUrl ?? podcast?.imageUrl} alt="" className="size-full" />
+      <div className="size-10 shrink-0 overflow-hidden rounded-lg bg-surface-soft">
+        <PodcastCover src={episode.imageUrl ?? podcast?.imageUrl} name={podcast?.title ?? episode.title} alt="" className="size-full" />
       </div>
       <div
         className="min-w-0 flex-1 cursor-pointer"
@@ -105,7 +105,7 @@ function QueueRow({
           </p>
         )}
         <p
-          className="truncate text-xs text-muted"
+          className="truncate text-xs tabular-nums text-muted"
           title={`${podcast?.title ?? "Podcast"}${duration ? ` · ${duration}` : ""}`}
         >
           {podcast?.title ?? "Podcast"}

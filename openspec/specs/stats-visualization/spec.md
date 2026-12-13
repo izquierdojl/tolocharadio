@@ -183,7 +183,7 @@ La página SHALL mostrar únicamente las estadísticas del usuario de la sesión
 
 ### Requirement: Legibilidad en móvil y temas
 
-La página SHALL ser legible en móvil (<640px) sin desplazamiento horizontal forzado y SHALL respetar los temas claro y oscuro con contraste suficiente en textos, ejes y celdas.
+La página SHALL ser legible en móvil (<640px) sin desplazamiento horizontal forzado y SHALL respetar los temas claro y oscuro con contraste suficiente en textos, ejes y celdas. Los colores de las series de los gráficos SHALL adaptarse al tema activo, conservando la paleta Sierra y distinguiéndose del fondo en ambos temas.
 
 #### Scenario: Vista móvil
 
@@ -194,6 +194,11 @@ La página SHALL ser legible en móvil (<640px) sin desplazamiento horizontal fo
 
 - **WHEN** el usuario alterna entre tema claro y oscuro
 - **THEN** todos los gráficos y el mapa de calor mantienen contraste y no quedan textos invisibles
+
+#### Scenario: Series adaptadas al tema
+
+- **WHEN** el usuario ve la evolución, el ranking o la distribución por género o país con el tema claro
+- **THEN** las barras, áreas y sectores usan tonos de la paleta calibrados para el fondo claro y se distinguen entre sí y del fondo
 
 ### Requirement: Reinicio de estadísticas desde el perfil
 

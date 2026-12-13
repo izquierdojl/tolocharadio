@@ -7,7 +7,7 @@ import {
   isPodcastActivityStale,
 } from "../../lib/podcastFormat.js";
 import { PodcastCover } from "./PodcastCover.js";
-import { badge, btnPrimary } from "../uiClasses.js";
+import { badge, btnPrimary, cardInteractive } from "../uiClasses.js";
 
 export function PodcastSearchResultCard({
   result,
@@ -26,9 +26,9 @@ export function PodcastSearchResultCard({
   const hasActivity = episodeDate !== null || episodeCount !== null || frequency !== null;
 
   return (
-    <article className="flex gap-3 rounded-2xl border border-line bg-surface-raised p-3">
-      <div className="size-20 shrink-0 overflow-hidden rounded-xl bg-pine-800">
-        <PodcastCover src={result.imageUrl} alt={result.title} className="size-full" />
+    <article className={`flex gap-3 rounded-2xl bg-surface-raised p-3 ${cardInteractive}`}>
+      <div className="size-20 shrink-0 overflow-hidden rounded-xl bg-surface-soft">
+        <PodcastCover src={result.imageUrl} name={result.title} alt={result.title} className="size-full" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
         <h3 className="truncate font-semibold text-foreground" title={result.title}>{result.title}</h3>
@@ -62,7 +62,7 @@ export function PodcastSearchResultCard({
               </span>
             ) : null}
             {stale ? (
-              <span className="rounded-full bg-ochre-500/15 px-1.5 py-0.5 text-[10px] uppercase tracking-wide text-brand">
+              <span className="rounded-full bg-ochre-500/15 px-1.5 py-0.5 text-[11px] uppercase tracking-wide text-brand">
                 Sin actividad reciente
               </span>
             ) : null}

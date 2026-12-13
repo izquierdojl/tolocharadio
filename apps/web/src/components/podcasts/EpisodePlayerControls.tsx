@@ -123,7 +123,7 @@ export function EpisodePlayerControls({
           className="flex size-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-full bg-pine-800 text-pine-200 transition hover:bg-pine-700 hover:text-pine-100"
         >
           <RotateCcw className="size-5" />
-          <span className="text-[10px] font-semibold leading-none">15 s</span>
+          <span className="text-[11px] font-semibold leading-none">15 s</span>
         </button>
 
         <button
@@ -131,7 +131,7 @@ export function EpisodePlayerControls({
           onClick={canRetry ? onRetry : onToggle}
           title={canRetry ? "Reintentar" : isPlaying ? "Pausar" : "Reproducir"}
           aria-label={canRetry ? "Reintentar" : isPlaying ? "Pausar" : "Reproducir"}
-          className="flex size-14 shrink-0 items-center justify-center rounded-full bg-ochre-500 text-pine-950 shadow-lg shadow-ochre-900/30 transition hover:bg-ochre-400"
+          className="flex size-14 shrink-0 items-center justify-center rounded-full bg-ochre-500 text-pine-950 shadow-[0_10px_15px_-3px_rgb(74_51_20/0.3)] transition hover:bg-ochre-400"
         >
           {isBuffering && !canRetry ? (
             <Loader2 className="size-6 animate-spin" />
@@ -152,12 +152,12 @@ export function EpisodePlayerControls({
           className="flex size-11 shrink-0 flex-col items-center justify-center gap-0.5 rounded-full bg-pine-800 text-pine-200 transition hover:bg-pine-700 hover:text-pine-100"
         >
           <RotateCw className="size-5" />
-          <span className="text-[10px] font-semibold leading-none">30 s</span>
+          <span className="text-[11px] font-semibold leading-none">30 s</span>
         </button>
       </div>
 
       <div className="flex items-center gap-2 sm:gap-3">
-        <span className="w-11 shrink-0 text-right font-mono text-[11px] text-pine-300">
+        <span className="w-11 shrink-0 text-right text-[11px] tabular-nums text-pine-300">
           {formatAudioSeconds(currentTime)}
         </span>
         <input
@@ -171,7 +171,7 @@ export function EpisodePlayerControls({
           aria-label="Posición del episodio"
           className="h-1.5 min-w-0 flex-1 cursor-pointer accent-ochre-500 disabled:cursor-not-allowed disabled:opacity-50"
         />
-        <span className="w-11 shrink-0 font-mono text-[11px] text-pine-400">
+        <span className="w-11 shrink-0 text-[11px] tabular-nums text-pine-400">
           {formatAudioSeconds(effectiveDuration)}
         </span>
         <button

@@ -1,39 +1,29 @@
-import { useState } from "react";
 import { Podcast as PodcastIcon } from "lucide-react";
+import { Artwork } from "../Artwork.js";
 
 interface PodcastCoverProps {
   src: string | null | undefined;
+  /** Título del podcast o episodio: da las iniciales y el tono del monograma de respaldo. */
+  name?: string | null;
   alt?: string;
   className?: string;
+  island?: boolean;
+  showInitials?: boolean;
+  onError?: () => void;
 }
 
-function isSafeImageUrl(value: string | null | undefined): value is string {
-  return typeof value === "string" && /^https?:\/\//i.test(value);
-}
-
-/// Portada de podcast/episodio con carga diferida, sin referrer y fallback local.
-export function PodcastCover({ src, alt = "", className = "" }: PodcastCoverProps) {
-  const [failed, setFailed] = useState(false);
-
-  if (!isSafeImageUrl(src) || failed) {
-    return (
-      <div
-        className={`flex items-center justify-center bg-gradient-to-br from-pine-700 to-pine-900 ${className}`}
-        aria-hidden="true"
-      >
-        <PodcastIcon className="size-8 text-pine-400" />
-      </div>
-    );
-  }
-
+/// Portada de podcast/episodio con carga diferida, sin referrer y monograma de respaldo.
+export function PodcastCover({ src, name, alt = "", className = "", island, showInitials, onError }: PodcastCoverProps) {
   return (
-    <img
+    <Artwork
       src={src}
+      name={name}
       alt={alt}
-      loading="lazy"
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
-      className={`object-cover ${className}`}
+      className={className}
+      island={island}
+      showInitials={showInitials}
+      onError={onError}
+      icon={<PodcastIcon className="size-1/3 max-h-8 max-w-8 opacity-80" />}
     />
   );
 }

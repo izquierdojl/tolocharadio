@@ -119,7 +119,7 @@ export function SmartListFormDialog({
       <form
         ref={panelRef}
         onSubmit={handleSubmit}
-        className="dialog-pop-enter flex max-h-[92vh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-surface-raised p-5 shadow-2xl shadow-black/40"
+        className="dialog-pop-enter flex max-h-[92vh] w-full max-w-lg flex-col gap-3 overflow-y-auto rounded-2xl border border-line bg-surface-raised p-5 shadow-lg"
       >
         <h2 id={titleId} className="text-lg font-semibold text-foreground">
           {title}

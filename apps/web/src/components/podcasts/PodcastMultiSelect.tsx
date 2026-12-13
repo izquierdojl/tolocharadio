@@ -125,7 +125,7 @@ export function PodcastMultiSelect({ podcasts, selectedIds, onChange }: PodcastM
           id={listId}
           role="listbox"
           aria-label="Podcasts"
-          className="fade-slide-enter absolute z-20 mt-1 max-h-60 w-full origin-top overflow-auto rounded-lg border border-line-strong bg-surface-raised py-1 shadow-xl shadow-black/40"
+          className="fade-slide-enter absolute z-20 mt-1 max-h-60 w-full origin-top overflow-auto rounded-lg border border-line-strong bg-surface-raised py-1 shadow-lg"
         >
           {results.length === 0 ? (
             <li className="px-3 py-2 text-sm text-faint">

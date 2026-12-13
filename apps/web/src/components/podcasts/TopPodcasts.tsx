@@ -4,6 +4,7 @@ import { usePodcastStatsTopPodcasts } from "../../hooks/usePodcastStats.js";
 import { CHART_COLORS, formatDurationMs, type PodcastStatsTopPodcast, type StatsRange } from "../../lib/stats.js";
 import { SectionCard } from "../stats/SectionCard.js";
 import { PodcastCover } from "./PodcastCover.js";
+import { cardInteractive } from "../uiClasses.js";
 
 export function TopPodcastsList({ items }: { items: PodcastStatsTopPodcast[] }) {
   return (
@@ -12,9 +13,9 @@ export function TopPodcastsList({ items }: { items: PodcastStatsTopPodcast[] }) 
         <li key={item.podcastId}>
           <Link
             to={`/podcasts/${item.podcastId}`}
-            className="flex items-center gap-3 rounded-xl border border-line bg-surface p-2.5 transition hover:border-pine-500 hover:bg-surface-soft"
+            className={`flex items-center gap-3 rounded-xl bg-surface p-2.5 hover:bg-surface-soft ${cardInteractive}`}
           >
-            <PodcastCover src={item.imageUrl} className="size-10 shrink-0 rounded-lg border border-line" />
+            <PodcastCover src={item.imageUrl} name={item.title} className="size-10 shrink-0 rounded-lg border border-line" />
             <div className="flex min-w-0 flex-1 flex-col">
               <span className="truncate text-sm font-medium text-foreground" title={item.title}>{item.title}</span>
               <span
@@ -25,7 +26,7 @@ export function TopPodcastsList({ items }: { items: PodcastStatsTopPodcast[] }) 
                 {item.episodesCompleted} completados
               </span>
             </div>
-            <span className="shrink-0 text-xs text-muted">{formatDurationMs(item.totalMs)}</span>
+            <span className="shrink-0 text-xs tabular-nums text-muted">{formatDurationMs(item.totalMs)}</span>
           </Link>
         </li>
       ))}
