@@ -69,13 +69,13 @@ Cada usuario tiene un único **episodio en reproducción**, que se sincroniza ju
 - La **X** del reproductor lo quita de reproducción y lo devuelve al principio de la cola. Pasar a la radio o cerrar sesión lo conserva como episodio en reproducción.
 - No es un control remoto: si dos dispositivos suenan a la vez, cada uno guarda su progreso y queda como episodio en reproducción el último que se inició.
 
-El **perfil** permite elegir la **sección inicial** (`Radio` o `Podcasts`) que se abre al entrar. Las rutas antiguas `/radio/explorar`, `/radio/favoritos`, `/radio/historial`, `/radio/estadisticas` y `/radio/mis-emisoras` redirigen a sus rutas canónicas.
+El **perfil** reúne en un único bloque **Inicio** la configuración de arranque: la **sección inicial** (`Radio` o `Podcasts`), la **vista inicial de Radio** (Explorar, Favoritos, Historial, Estadísticas o Mis emisoras) y la **vista inicial de Podcasts** (Inicio, Descubrir, Suscripciones, Cola, Listas, Favoritos o Estadísticas). Si el servidor tiene los podcasts desactivados, las opciones de Podcasts no se muestran. Las rutas antiguas `/radio/explorar`, `/radio/favoritos`, `/radio/historial`, `/radio/estadisticas` y `/radio/mis-emisoras` redirigen a sus rutas canónicas.
 
 ## Cuentas propias
 
 - **Registro**: crea una cuenta con nombre/email y contraseña (se puede desactivar vía configuración, ver `docs/instalacion.md`).
 - **Inicio de sesión**: mantiene la sesión con cookies HTTP-only rotatorias.
-- **Perfil**: consulta y actualiza tu nombre de usuario y elige la vista y la sección iniciales.
+- **Perfil**: consulta y actualiza tu nombre de usuario y elige la sección inicial y las vistas iniciales de Radio y Podcasts.
 - **Contraseña**: cambia tu contraseña o restablécelarla con un token de un solo uso si la olvidas.
 
 ## Favoritos e historial

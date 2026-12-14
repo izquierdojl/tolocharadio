@@ -19,9 +19,23 @@ export interface Station {
 
 export type UserTheme = "light" | "dark";
 
-export type UserDefaultView = "explorar" | "favoritos" | "historial";
+export type UserDefaultView =
+  | "explorar"
+  | "favoritos"
+  | "historial"
+  | "estadisticas"
+  | "mis-emisoras";
 
 export type UserDefaultSection = "radio" | "podcasts";
+
+export type UserDefaultPodcastView =
+  | "inicio"
+  | "descubrir"
+  | "suscripciones"
+  | "cola"
+  | "listas"
+  | "favoritos"
+  | "estadisticas";
 
 export interface User {
   id: number;
@@ -30,6 +44,7 @@ export interface User {
   theme: UserTheme;
   defaultView: UserDefaultView;
   defaultSection?: UserDefaultSection;
+  defaultPodcastView?: UserDefaultPodcastView;
   createdAt: number;
 }
 
@@ -38,6 +53,7 @@ export interface UpdateProfileBody {
   theme?: UserTheme;
   defaultView?: UserDefaultView;
   defaultSection?: UserDefaultSection;
+  defaultPodcastView?: UserDefaultPodcastView;
 }
 
 export interface AuthResponse {

@@ -164,6 +164,38 @@ describe("db schema", () => {
       rmSync(previous, { recursive: true, force: true });
     }
   });
+
+  it("migra usuarios existentes con defaultPodcastView en inicio", () => {
+    // Base en el esquema anterior a default_podcast_view (migraciones hasta 0014).
+    const previous = mkdtempSync(join(tmpdir(), "tolocha-migrations-"));
+    const conn = createDb(":memory:");
+    try {
+      cpSync(migrationsFolderPath(), previous, { recursive: true });
+      const journalPath = join(previous, "meta", "_journal.json");
+      const journal = JSON.parse(readFileSync(journalPath, "utf8")) as {
+        entries: Array<{ idx: number }>;
+      };
+      journal.entries = journal.entries.filter((entry) => entry.idx <= 14);
+      writeFileSync(journalPath, JSON.stringify(journal));
+      applyMigrations(conn.db, previous);
+
+      conn.sqlite.exec(`
+        INSERT INTO users (id, email, password_hash, created_at)
+        VALUES (1, 'old@example.com', 'x', 1);
+      `);
+
+      applyMigrations(conn.db, migrationsFolderPath());
+
+      expect(
+        conn.sqlite
+          .prepare("SELECT default_section AS section, default_view AS view, default_podcast_view AS podcast FROM users")
+          .get(),
+      ).toEqual({ section: "radio", view: "explorar", podcast: "inicio" });
+    } finally {
+      conn.sqlite.close();
+      rmSync(previous, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("db schema: listas de podcast", () => {

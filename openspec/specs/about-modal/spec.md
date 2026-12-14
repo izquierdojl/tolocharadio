@@ -34,11 +34,15 @@ El diálogo SHALL limitar su altura al espacio disponible del viewport y SHALL p
 
 ### Requirement: Contenido del modal
 
-El modal SHALL mostrar los siguientes campos: nombre del proyecto ("ToloChaRadio"), descripción breve, enlace cliclable al repositorio en GitHub, versión actual, indicador de actualización disponible (si aplica) con enlace a la release, y mención de licencia.
+El modal SHALL mostrar los siguientes campos: nombre del proyecto ("ToloChaRadio"), descripción breve, enlace cliclable al repositorio en GitHub, enlace cliclable al repositorio del cliente Android (`https://www.github.com/izquierdojl/tolocharadio-android`), versión actual, indicador de actualización disponible (si aplica) con enlace a la release, y mención de licencia.
 
 #### Scenario: Modal muestra información completa
 - **WHEN** el diálogo modal se abre
-- **THEN** el usuario ve el nombre, descripción, enlace al repositorio, versión actual y mención de licencia
+- **THEN** el usuario ve el nombre, descripción, enlace al repositorio principal, enlace al cliente Android, versión actual y mención de licencia
+
+#### Scenario: Enlace al cliente Android visible
+- **WHEN** el diálogo modal se abre
+- **THEN** el usuario ve una fila «Cliente Android» con un enlace a `https://www.github.com/izquierdojl/tolocharadio-android`
 
 #### Scenario: Hay actualización disponible
 - **WHEN** el diálogo modal se abre y hay una nueva versión en GitHub
@@ -66,11 +70,15 @@ El usuario SHALL poder cerrar el modal pulsando fuera del contenido, pulsando un
 
 ### Requirement: Enlaces externos
 
-Todos los enlaces externos (repositorio, release) SHALL abrirse en una nueva pestaña con `rel="noopener noreferrer"`.
+Todos los enlaces externos (repositorio principal, repositorio del cliente Android, release) SHALL abrirse en una nueva pestaña con `rel="noopener noreferrer"`.
 
 #### Scenario: Enlace al repositorio
 - **WHEN** el usuario pulsa el enlace al repositorio
 - **THEN** se abre GitHub en una nueva pestaña
+
+#### Scenario: Enlace al cliente Android
+- **WHEN** el usuario pulsa el enlace «Cliente Android»
+- **THEN** se abre `https://www.github.com/izquierdojl/tolocharadio-android` en una nueva pestaña con `rel="noopener noreferrer"`
 
 #### Scenario: Enlace a release
 - **WHEN** el usuario pulsa el enlace de actualización disponible

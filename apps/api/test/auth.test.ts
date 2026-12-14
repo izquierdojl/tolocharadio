@@ -173,6 +173,101 @@ describe("auth users/me", () => {
       .set("Authorization", `Bearer ${accessToken}`)
       .expect(200);
     expect(res.body.user.email).toBe(VALID_USER.email);
+    expect(res.body.user.defaultSection).toBe("radio");
+    expect(res.body.user.defaultView).toBe("explorar");
+    expect(res.body.user.defaultPodcastView).toBe("inicio");
+  });
+
+  it("devuelve las preferencias de inicio por defecto en un usuario nuevo", async () => {
+    const res = await register().expect(201);
+    expect(res.body.user.defaultSection).toBe("radio");
+    expect(res.body.user.defaultView).toBe("explorar");
+    expect(res.body.user.defaultPodcastView).toBe("inicio");
+  });
+
+  it("acepta las nuevas vistas iniciales de Radio y conserva las anteriores", async () => {
+    const { accessToken } = (await register().expect(201)).body;
+    for (const defaultView of [
+      "favoritos",
+      "historial",
+      "estadisticas",
+      "mis-emisoras",
+      "explorar",
+    ]) {
+      const res = await request(server.app)
+        .patch("/api/v1/users/me")
+        .set("Authorization", `Bearer ${accessToken}`)
+        .send({ defaultView })
+        .expect(200);
+      expect(res.body.user.defaultView).toBe(defaultView);
+    }
+  });
+
+  it("rechaza una vista inicial de Radio inválida", async () => {
+    const { accessToken } = (await register().expect(201)).body;
+    const res = await request(server.app)
+      .patch("/api/v1/users/me")
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({ defaultView: "otra" })
+      .expect(422);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
+  });
+
+  it("acepta todas las vistas iniciales de Podcasts", async () => {
+    const { accessToken } = (await register().expect(201)).body;
+    for (const defaultPodcastView of [
+      "inicio",
+      "descubrir",
+      "suscripciones",
+      "cola",
+      "listas",
+      "favoritos",
+      "estadisticas",
+    ]) {
+      const res = await request(server.app)
+        .patch("/api/v1/users/me")
+        .set("Authorization", `Bearer ${accessToken}`)
+        .send({ defaultPodcastView })
+        .expect(200);
+      expect(res.body.user.defaultPodcastView).toBe(defaultPodcastView);
+    }
+  });
+
+  it("rechaza una vista inicial de Podcasts inválida", async () => {
+    const { accessToken } = (await register().expect(201)).body;
+    await request(server.app)
+      .patch("/api/v1/users/me")
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({ defaultPodcastView: "inicio" })
+      .expect(200);
+    const res = await request(server.app)
+      .patch("/api/v1/users/me")
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({ defaultPodcastView: "otra" })
+      .expect(422);
+    expect(res.body.error.code).toBe("VALIDATION_ERROR");
+    const profile = await request(server.app)
+      .get("/api/v1/users/me")
+      .set("Authorization", `Bearer ${accessToken}`)
+      .expect(200);
+    expect(profile.body.user.defaultPodcastView).toBe("inicio");
+  });
+
+  it("conserva defaultPodcastView en actualizaciones parciales", async () => {
+    const { accessToken } = (await register().expect(201)).body;
+    await request(server.app)
+      .patch("/api/v1/users/me")
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({ defaultPodcastView: "cola" })
+      .expect(200);
+    const res = await request(server.app)
+      .patch("/api/v1/users/me")
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({ name: "Nueva", defaultView: "favoritos" })
+      .expect(200);
+    expect(res.body.user.name).toBe("Nueva");
+    expect(res.body.user.defaultView).toBe("favoritos");
+    expect(res.body.user.defaultPodcastView).toBe("cola");
   });
 
   it("devuelve 401 sin token o con token invalido", async () => {

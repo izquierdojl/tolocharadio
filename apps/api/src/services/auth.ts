@@ -1,5 +1,12 @@
 import { eq } from "drizzle-orm";
-import type { Config, PublicUser, UserDefaultSection, UserDefaultView, UserTheme } from "../config/env.js";
+import type {
+  Config,
+  PublicUser,
+  UserDefaultPodcastView,
+  UserDefaultSection,
+  UserDefaultView,
+  UserTheme,
+} from "../config/env.js";
 import type { DB } from "../db/client.js";
 import { passwordResetTokens, refreshTokens, users } from "../db/schema.js";
 import { badRequest, conflict, forbidden, unauthorized, validationError } from "../errors.js";
@@ -15,6 +22,24 @@ import {
 import { generateToken, hashToken } from "../lib/token.js";
 
 const RESET_TOKEN_TTL_MS = 60 * 60 * 1000;
+
+const RADIO_DEFAULT_VIEWS: readonly UserDefaultView[] = [
+  "explorar",
+  "favoritos",
+  "historial",
+  "estadisticas",
+  "mis-emisoras",
+];
+
+const PODCAST_DEFAULT_VIEWS: readonly UserDefaultPodcastView[] = [
+  "inicio",
+  "descubrir",
+  "suscripciones",
+  "cola",
+  "listas",
+  "favoritos",
+  "estadisticas",
+];
 
 export interface AuthDeps {
   config: Config;
@@ -43,6 +68,7 @@ function toPublicUser(user: UserRow): PublicUser {
     theme: user.theme as UserTheme,
     defaultView: (user.defaultView as UserDefaultView) ?? "explorar",
     defaultSection: (user.defaultSection as UserDefaultSection) ?? "radio",
+    defaultPodcastView: (user.defaultPodcastView as UserDefaultPodcastView) ?? "inicio",
     createdAt: user.createdAt,
   };
 }
@@ -208,6 +234,7 @@ export class AuthService {
       theme?: UserTheme;
       defaultView?: UserDefaultView;
       defaultSection?: UserDefaultSection;
+      defaultPodcastView?: UserDefaultPodcastView;
     },
   ): Promise<PublicUser> {
     const { db } = this.deps;
@@ -228,8 +255,14 @@ export class AuthService {
     }
 
     if (input.defaultView !== undefined) {
-      if (input.defaultView !== "explorar" && input.defaultView !== "favoritos" && input.defaultView !== "historial") {
-        throw validationError([{ field: "defaultView", message: "La vista por defecto debe ser 'explorar', 'favoritos' o 'historial'" }]);
+      if (!RADIO_DEFAULT_VIEWS.includes(input.defaultView)) {
+        throw validationError([
+          {
+            field: "defaultView",
+            message:
+              "La vista por defecto debe ser 'explorar', 'favoritos', 'historial', 'estadisticas' o 'mis-emisoras'",
+          },
+        ]);
       }
       patch.defaultView = input.defaultView;
     }
@@ -239,6 +272,19 @@ export class AuthService {
         throw validationError([{ field: "defaultSection", message: "La seccion por defecto debe ser 'radio' o 'podcasts'" }]);
       }
       patch.defaultSection = input.defaultSection;
+    }
+
+    if (input.defaultPodcastView !== undefined) {
+      if (!PODCAST_DEFAULT_VIEWS.includes(input.defaultPodcastView)) {
+        throw validationError([
+          {
+            field: "defaultPodcastView",
+            message:
+              "La vista inicial de podcasts debe ser 'inicio', 'descubrir', 'suscripciones', 'cola', 'listas', 'favoritos' o 'estadisticas'",
+          },
+        ]);
+      }
+      patch.defaultPodcastView = input.defaultPodcastView;
     }
 
     if (Object.keys(patch).length === 0) {
