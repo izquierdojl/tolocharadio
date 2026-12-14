@@ -65,13 +65,25 @@ describe("EpisodePlayerControls", () => {
     expect(forward).toBeGreaterThan(play);
   });
 
-  it("usa botones de salto de 44 px y un play mayor de 56 px", () => {
+  it("usa saltos de 44 px, un play mayor de 56 px en móvil y 48 px desde sm y velocidad táctil", () => {
     const html = renderControls();
 
     expect(html).toContain("size-11 shrink-0 flex-col");
     expect(html).toContain("size-14 shrink-0");
+    expect(html).toContain("sm:size-12");
+    expect(html).toContain("min-h-11 shrink-0");
     expect(html).toContain("15 s");
     expect(html).toContain("30 s");
+  });
+
+  it("agrupa transporte y velocidad en móvil y lo integra todo en una fila desde sm", () => {
+    const html = renderControls();
+
+    expect(html).toContain("grid-cols-[1fr_auto_1fr]");
+    expect(html).toContain("sm:grid-cols-[auto_minmax(0,1fr)_auto]");
+    expect(html).toContain("col-start-2 row-start-1 flex items-center justify-center");
+    expect(html).toContain("col-span-full row-start-2 flex min-w-0");
+    expect(html).toContain("col-start-3 row-start-1 inline-flex");
   });
 
   it("coloca el progreso y la velocidad después del transporte", () => {

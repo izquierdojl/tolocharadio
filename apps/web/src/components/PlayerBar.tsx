@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import {
   Check,
   Copy,
@@ -19,29 +19,65 @@ import { EpisodePlayerControls } from "./podcasts/EpisodePlayerControls.js";
 import { Artwork } from "./Artwork.js";
 import { SierraEmblem } from "./SierraEmblem.js";
 
-/** Silueta de la sierra como horizonte del reproductor: decorativa y sin capturar clics. */
-function MountainRidge() {
+const PLAYER_SURFACE =
+  "fixed inset-x-0 bottom-0 z-40 border-t border-pine-800/80 bg-pine-900 px-4 shadow-[0_-10px_24px_-16px_rgb(0_0_0/0.6)] md:px-6";
+
+/** Silueta de la sierra como marca de agua tenue dentro del reproductor. */
+function MountainBackdrop() {
   return (
-    <svg
-      className="pointer-events-none absolute inset-x-0 bottom-full h-6 w-full text-pine-900 sm:h-8"
-      viewBox="0 0 1200 120"
-      preserveAspectRatio="none"
+    <div
+      data-mountain-backdrop=""
+      className="pointer-events-none absolute inset-0 overflow-hidden"
       aria-hidden="true"
     >
-      <path
-        d="M0 120 L200 30 L340 90 L520 10 L700 80 L860 25 L1050 95 L1200 45 L1200 120 Z"
-        fill="currentColor"
-      />
-      {/* Perfil de la cresta: la define también sobre el fondo oscuro. */}
-      <polyline
-        points="0,120 200,30 340,90 520,10 700,80 860,25 1050,95 1200,45"
-        fill="none"
-        className="stroke-pine-700"
-        strokeWidth="1.5"
-        vectorEffect="non-scaling-stroke"
-      />
-    </svg>
+      <svg
+        className="absolute inset-x-0 bottom-0 h-full w-full text-pine-600 opacity-[0.12]"
+        viewBox="0 0 1200 120"
+        preserveAspectRatio="none"
+        focusable="false"
+      >
+        <path
+          d="M0 120 L200 30 L340 90 L520 10 L700 80 L860 25 L1050 95 L1200 45 L1200 120 Z"
+          fill="currentColor"
+        />
+      </svg>
+    </div>
   );
+}
+
+/** Mide la barra y publica su altura real en `--player-bar-height` para reservar hueco en `<main>`. */
+function usePlayerBarHeight(ref: RefObject<HTMLDivElement | null>): void {
+  useLayoutEffect(() => {
+    const element = ref.current;
+    if (!element || typeof document === "undefined") return;
+    const root = document.documentElement;
+
+    const update = () => {
+      const height = Math.ceil(element.getBoundingClientRect().height);
+      if (height <= 0) return;
+      const value = `${height}px`;
+      if (root.style.getPropertyValue("--player-bar-height") !== value) {
+        root.style.setProperty("--player-bar-height", value);
+      }
+    };
+
+    update();
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== "undefined") {
+      observer = new ResizeObserver(update);
+      observer.observe(element);
+    } else if (typeof window !== "undefined") {
+      window.addEventListener("resize", update);
+    }
+
+    return () => {
+      observer?.disconnect();
+      if (!observer && typeof window !== "undefined") {
+        window.removeEventListener("resize", update);
+      }
+      root.style.removeProperty("--player-bar-height");
+    };
+  }, [ref]);
 }
 
 export function PlayerBar() {
@@ -73,6 +109,8 @@ export function PlayerBar() {
   const openEpisodeDetail = useEpisodeDetailStore((s) => s.open);
   const [copied, setCopied] = useState(false);
   const copyTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  usePlayerBarHeight(barRef);
 
   const isPodcast = kind === "podcast" && episode !== null && podcast !== null;
 
@@ -104,9 +142,12 @@ export function PlayerBar() {
 
   if (!station && !isPodcast) {
     return (
-      <div className="fixed inset-x-0 bottom-0 z-40 bg-pine-900 px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-4">
-        <MountainRidge />
-        <div className="mx-auto flex max-w-6xl items-center justify-between text-sm text-pine-400">
+      <div
+        ref={barRef}
+        className={`${PLAYER_SURFACE} pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2`}
+      >
+        <MountainBackdrop />
+        <div className="relative z-10 mx-auto flex max-w-6xl items-center justify-between text-xs text-pine-300 sm:text-sm">
           <span className="hidden sm:inline">Elige una emisora o episodio para empezar a escuchar</span>
           <span className="sm:hidden">Elige una emisora para escuchar</span>
         </div>
@@ -119,9 +160,12 @@ export function PlayerBar() {
     : (station?.favicon ?? null);
 
   return (
-    <div className="slide-up-enter fixed inset-x-0 bottom-0 z-40 bg-pine-900 px-4 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2 md:px-6">
-      <MountainRidge />
-      <div className="mx-auto flex max-w-6xl flex-col gap-2">
+    <div
+      ref={barRef}
+      className={`slide-up-enter ${PLAYER_SURFACE} pb-[calc(0.5rem+env(safe-area-inset-bottom))] pt-2`}
+    >
+      <MountainBackdrop />
+      <div className="relative z-10 mx-auto flex max-w-6xl flex-col gap-2">
         <div className="flex items-center gap-3 md:gap-4">
           {!isPodcast && station?.isCustom ? (
             <SierraEmblem decorative className="size-12 shrink-0 rounded-xl" />
@@ -181,12 +225,12 @@ export function PlayerBar() {
                 <span className="font-medium text-ochre-400">Ahora suena</span> · {nowPlaying}
               </span>
             ) : (
-              <span key={station?.id} className="fade-enter truncate text-xs text-pine-400">
+              <span key={station?.id} className="fade-enter truncate text-xs text-pine-300">
                 {[station?.country, station?.language].filter(Boolean).join(" · ") || "Emisora de radio"}
               </span>
             )}
             {!isPodcast && !statusText && technicalBits.length > 0 && (
-              <span className="hidden truncate text-xs tabular-nums text-pine-500 sm:block">
+              <span className="hidden truncate text-xs tabular-nums text-pine-300 sm:block">
                 {technicalBits.join(" · ")}
               </span>
             )}
@@ -246,9 +290,9 @@ export function PlayerBar() {
               className="flex size-11 cursor-pointer items-center justify-center rounded-full transition-transform duration-150 active:scale-95"
             >
               {muted || volume === 0 ? (
-                <VolumeX className="size-4 text-pine-400" />
+                <VolumeX className="size-4 text-pine-300" />
               ) : (
-                <Volume2 className="size-4 text-pine-400" />
+                <Volume2 className="size-4 text-pine-300" />
               )}
             </button>
             <input
@@ -267,7 +311,7 @@ export function PlayerBar() {
             type="button"
             onClick={dismiss}
             title={isPodcast ? "Detener episodio" : "Quitar emisora"}
-            className="flex size-11 shrink-0 items-center justify-center rounded-full text-pine-400 transition-all duration-150 active:scale-95 hover:bg-pine-800 hover:text-pine-100"
+            className="flex size-11 shrink-0 items-center justify-center rounded-full text-pine-300 transition-all duration-150 active:scale-95 hover:bg-pine-800 hover:text-pine-100"
           >
             <X className="size-4" />
           </button>

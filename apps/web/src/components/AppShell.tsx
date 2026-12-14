@@ -454,7 +454,7 @@ export function AppShell() {
       <PodcastAutoAdvance />
       <PodcastCurrentSync />
       <Header />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-[calc(13rem+env(safe-area-inset-bottom))] pt-6">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-[calc(var(--player-bar-height,9rem)+1.5rem)] pt-6">
         <Outlet />
       </main>
       <PlayerBar />

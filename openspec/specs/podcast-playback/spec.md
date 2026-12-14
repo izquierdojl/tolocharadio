@@ -76,11 +76,15 @@ Al iniciar la reproducción de un episodio desde una lista o desde la cola de re
 - **THEN** el reproductor empieza desde el segundo 0, igual que en la reproducción directa
 
 ### Requirement: Orden y agrupación del transporte en podcasts
-En modo podcast, el reproductor SHALL mostrar los controles de transporte en una fila propia centrada sobre la barra de progreso, con el botón de retroceder 15 segundos inmediatamente a la izquierda del botón de reproducir/pausar y el de avanzar 30 segundos inmediatamente a su derecha.
+En modo podcast, el reproductor SHALL mantener el orden `retroceder 15 s` · `reproducir/pausar` · `avanzar 30 s` en cualquier anchura: retroceder inmediatamente a la izquierda del play y avanzar a su derecha. En escritorio (>= 640 px) el transporte SHALL integrarse en la misma fila que tiempos, progreso y velocidad; en móvil (< 640 px) SHALL permanecer agrupado y centrado en una fila junto a la velocidad, con el progreso debajo.
 
 #### Scenario: Grupo de transporte centrado
-- **WHEN** un usuario reproduce un episodio de podcast en cualquier anchura de pantalla
-- **THEN** el reproductor muestra una fila de transporte centrada con retroceder a la izquierda del play y avanzar a su derecha, y la barra de progreso con tiempos y el selector de velocidad quedan debajo
+- **WHEN** un usuario reproduce un episodio de podcast en una pantalla menor de 640 px
+- **THEN** el transporte aparece agrupado y centrado en su fila junto al selector de velocidad, con retroceder a la izquierda del play y avanzar a su derecha, y la fila de progreso contiene solo tiempos y deslizador
+
+#### Scenario: Transporte integrado en escritorio
+- **WHEN** un usuario reproduce un episodio de podcast en una pantalla de al menos 640 px
+- **THEN** la segunda fila de la barra muestra en una sola línea el transporte con retroceder a la izquierda del play y avanzar a su derecha, seguido de los tiempos, la barra de progreso y el selector de velocidad
 
 #### Scenario: Orden de tabulación coherente
 - **WHEN** un usuario recorre los controles del reproductor de podcast con el teclado

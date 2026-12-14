@@ -113,8 +113,8 @@ export function EpisodePlayerControls({
   }
 
   return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-center gap-4 sm:gap-6">
+    <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-x-2 gap-y-1.5 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-3 sm:gap-y-0">
+      <div className="col-start-2 row-start-1 flex items-center justify-center gap-3 sm:col-start-auto sm:row-start-auto sm:justify-start sm:gap-2">
         <button
           type="button"
           onClick={() => onSkip(-15)}
@@ -131,16 +131,16 @@ export function EpisodePlayerControls({
           onClick={canRetry ? onRetry : onToggle}
           title={canRetry ? "Reintentar" : isPlaying ? "Pausar" : "Reproducir"}
           aria-label={canRetry ? "Reintentar" : isPlaying ? "Pausar" : "Reproducir"}
-          className="flex size-14 shrink-0 items-center justify-center rounded-full bg-ochre-500 text-pine-950 shadow-[0_10px_15px_-3px_rgb(74_51_20/0.3)] transition hover:bg-ochre-400"
+          className="flex size-14 shrink-0 items-center justify-center rounded-full bg-ochre-500 text-pine-950 shadow-[0_10px_15px_-3px_rgb(74_51_20/0.3)] transition hover:bg-ochre-400 sm:size-12"
         >
           {isBuffering && !canRetry ? (
-            <Loader2 className="size-6 animate-spin" />
+            <Loader2 className="size-6 animate-spin sm:size-5" />
           ) : canRetry ? (
-            <RotateCcw className="size-6" />
+            <RotateCcw className="size-6 sm:size-5" />
           ) : isPlaying ? (
-            <Pause className="size-6" />
+            <Pause className="size-6 sm:size-5" />
           ) : (
-            <Play className="ml-0.5 size-6" />
+            <Play className="ml-0.5 size-6 sm:size-5" />
           )}
         </button>
 
@@ -156,7 +156,7 @@ export function EpisodePlayerControls({
         </button>
       </div>
 
-      <div className="flex items-center gap-2 sm:gap-3">
+      <div className="col-span-full row-start-2 flex min-w-0 items-center gap-2 sm:col-span-1 sm:col-start-auto sm:row-start-auto sm:gap-3">
         <span className="w-11 shrink-0 text-right text-[11px] tabular-nums text-pine-300">
           {formatAudioSeconds(currentTime)}
         </span>
@@ -171,19 +171,20 @@ export function EpisodePlayerControls({
           aria-label="Posición del episodio"
           className="h-1.5 min-w-0 flex-1 cursor-pointer accent-ochre-500 disabled:cursor-not-allowed disabled:opacity-50"
         />
-        <span className="w-11 shrink-0 text-[11px] tabular-nums text-pine-400">
+        <span className="w-11 shrink-0 text-[11px] tabular-nums text-pine-300">
           {formatAudioSeconds(effectiveDuration)}
         </span>
-        <button
-          type="button"
-          onClick={cycleRate}
-          title="Cambiar velocidad de reproducción"
-          aria-label={`Velocidad ${playbackRate}x`}
-          className="inline-flex min-h-11 shrink-0 items-center justify-center rounded-full bg-pine-800 px-3 py-1 text-xs font-semibold text-ochre-300 transition hover:bg-pine-700"
-        >
-          {playbackRate}×
-        </button>
       </div>
+
+      <button
+        type="button"
+        onClick={cycleRate}
+        title="Cambiar velocidad de reproducción"
+        aria-label={`Velocidad ${playbackRate}x`}
+        className="col-start-3 row-start-1 inline-flex min-h-11 shrink-0 items-center justify-center justify-self-end rounded-full bg-pine-800 px-3 py-1 text-xs font-semibold text-ochre-300 transition hover:bg-pine-700 sm:col-start-auto sm:row-start-auto sm:justify-self-auto"
+      >
+        {playbackRate}×
+      </button>
     </div>
   );
 }
