@@ -7,6 +7,7 @@ import { isDesktop, onShellVersion } from "../lib/desktop.js";
 import { resolveUpdateNotice } from "../lib/updateNotice.js";
 
 const GITHUB_URL = "https://www.github.com/izquierdojl/tolocharadio";
+const ANDROID_REPO_URL = "https://www.github.com/izquierdojl/tolocharadio-android";
 
 interface AboutModalProps {
   open: boolean;
@@ -109,6 +110,19 @@ export function AboutModal({ open, onClose }: AboutModalProps) {
               <span className="text-muted">Repositorio</span>
               <a
                 href={GITHUB_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 font-medium text-foreground transition hover:text-brand"
+              >
+                GitHub
+                <ExternalLink className="size-3" />
+              </a>
+            </div>
+
+            <div className="flex items-center justify-between">
+              <span className="text-muted">Cliente Android</span>
+              <a
+                href={ANDROID_REPO_URL}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 font-medium text-foreground transition hover:text-brand"

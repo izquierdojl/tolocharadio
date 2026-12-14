@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 import { fetchPodcastQueueCount, fetchPublicConfig } from "../lib/api.js";
+import { defaultPathForSection } from "../lib/defaultView.js";
 import { useAboutModalStore } from "../stores/aboutModal.js";
 import { useAuthStore } from "../stores/auth.js";
 import { AboutModal } from "./AboutModal.js";
@@ -118,6 +119,14 @@ function QueueCountBadge({ count, className = "" }: { count: number; className?:
 
 const GITHUB_URL = "https://www.github.com/izquierdojl/tolocharadio";
 
+function GitHubIcon({ className = "size-4" }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
+      <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57C20.565 21.795 24 17.31 24 12c0-6.63-5.37-12-12-12z" />
+    </svg>
+  );
+}
+
 function GitHubLink() {
   return (
     <a
@@ -128,10 +137,57 @@ function GitHubLink() {
       aria-label="Repositorio en GitHub"
       className="flex size-11 items-center justify-center rounded-lg text-muted transition hover:bg-surface-soft hover:text-foreground"
     >
-      <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden="true">
-        <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57C20.565 21.795 24 17.31 24 12c0-6.63-5.37-12-12-12z" />
-      </svg>
+      <GitHubIcon />
     </a>
+  );
+}
+
+function GitHubMenuItem({ onClose }: { onClose: () => void }) {
+  return (
+    <a
+      href={GITHUB_URL}
+      target="_blank"
+      rel="noopener noreferrer"
+      role="menuitem"
+      onClick={onClose}
+      className={menuItem}
+    >
+      <GitHubIcon />
+      GitHub
+    </a>
+  );
+}
+
+export function AuthenticatedMenuActions({ onClose }: { onClose: () => void }) {
+  return (
+    <>
+      <NavLink to="/perfil" onClick={onClose} role="menuitem" className={menuItem}>
+        <UserRound className="size-4" />
+        Perfil
+      </NavLink>
+      <div role="menuitem">
+        <ThemeToggle menuItem />
+      </div>
+      <div role="menuitem">
+        <ViewModeToggle menuItem onClose={onClose} />
+      </div>
+      <GitHubMenuItem onClose={onClose} />
+      <div role="menuitem">
+        <AboutSection onOpen={onClose} />
+      </div>
+      <button
+        type="button"
+        role="menuitem"
+        onClick={() => {
+          onClose();
+          void useAuthStore.getState().logout();
+        }}
+        className={menuItem}
+      >
+        <LogOut className="size-4" />
+        Cerrar sesión
+      </button>
+    </>
   );
 }
 
@@ -148,7 +204,6 @@ function Logo() {
 
 function UserMenu() {
   const user = useAuthStore((s) => s.user);
-  const logout = useAuthStore((s) => s.logout);
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
 
@@ -177,7 +232,7 @@ function UserMenu() {
         <span className="flex size-7 items-center justify-center rounded-full bg-pine-700 text-xs font-semibold uppercase text-pine-100">
           {(user.name ?? user.email).slice(0, 2)}
         </span>
-        <span className="hidden max-w-32 truncate md:inline">{user.name ?? user.email}</span>
+        <span className="hidden max-w-32 truncate lg:inline">{user.name ?? user.email}</span>
         <ChevronDown className="size-4" />
       </button>
 
@@ -186,41 +241,16 @@ function UserMenu() {
           role="menu"
           className="fade-slide-enter absolute right-0 z-40 mt-2 w-52 origin-top-right overflow-hidden rounded-xl border border-line bg-surface-raised p-1.5 shadow-lg"
         >
-          <NavLink
-            to="/perfil"
-            onClick={() => setOpen(false)}
-            role="menuitem"
-            className={menuItem}
-          >
-            <UserRound className="size-4" />
-            Perfil
-          </NavLink>
-          <div role="menuitem">
-            <ThemeToggle menuItem />
-          </div>
-          <div role="menuitem">
-            <AboutSection onOpen={() => setOpen(false)} />
-          </div>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setOpen(false);
-              void logout();
-            }}
-            className={menuItem}
-          >
-            <LogOut className="size-4" />
-            Cerrar sesión
-          </button>
+          <AuthenticatedMenuActions onClose={() => setOpen(false)} />
         </div>
       ) : null}
     </div>
   );
 }
 
-function Header() {
+export function Header() {
   const status = useAuthStore((s) => s.status);
+  const user = useAuthStore((s) => s.user);
   const location = useLocation();
   const navigate = useNavigate();
   const [menuOpen, setMenuOpen] = useState(false);
@@ -244,7 +274,7 @@ function Header() {
   const queueCountValue = queueCount?.count ?? 0;
   const changeSection = (next: Section): void => {
     setMenuOpen(false);
-    navigate(next === "podcasts" ? "/podcasts" : "/explorar");
+    navigate(defaultPathForSection(next, user));
   };
 
   useEffect(() => {
@@ -267,14 +297,14 @@ function Header() {
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-surface-raised/80 backdrop-blur">
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 lg:gap-4">
         <Logo />
         {podcastsEnabled ? (
           <div className="hidden w-44 shrink-0 md:block">
             <SectionSwitch current={section} onChange={changeSection} />
           </div>
         ) : null}
-        <nav className="hidden items-center gap-1 sm:flex">
+        <nav className="hidden items-center gap-0.5 sm:flex lg:gap-1">
           {navItems.map((item) => {
             if (item.auth && status !== "authenticated") return null;
             const Icon = item.icon;
@@ -285,9 +315,7 @@ function Header() {
                 end={item.end}
                 title={item.label}
                 className={({ isActive }) =>
-                  `flex items-center gap-1.5 rounded-lg py-1.5 text-sm transition-colors ${
-                    section === "podcasts" ? "px-2 lg:px-3" : "px-3"
-                  } ${
+                  `flex items-center gap-1.5 rounded-lg px-1.5 py-1.5 text-sm transition-colors lg:px-3 ${
                     isActive
                       ? "bg-surface-soft text-foreground"
                       : "text-soft hover:bg-surface-soft hover:text-foreground"
@@ -297,14 +325,7 @@ function Header() {
                 {({ isActive }) => (
                   <>
                     <Icon className="size-4" />
-                    {/* Podcasts tiene demasiadas opciones para rotularlas todas. */}
-                    <span
-                      className={
-                        section === "podcasts" && !isActive ? "sr-only" : "hidden lg:inline"
-                      }
-                    >
-                      {item.label}
-                    </span>
+                    <span className={isActive ? "inline" : "sr-only"}>{item.label}</span>
                     {item.to === "/podcasts/cola" ? (
                       <QueueCountBadge count={queueCountValue} className="ml-1" />
                     ) : null}
@@ -315,14 +336,11 @@ function Header() {
           })}
         </nav>
         <div className="hidden items-center gap-1 sm:flex">
-          <GitHubLink />
           {status === "loading" ? null : status === "authenticated" ? (
-            <>
-              <ViewModeToggle />
-              <UserMenu />
-            </>
+            <UserMenu />
           ) : (
             <>
+              <GitHubLink />
               <ThemeToggle />
               {location.pathname !== "/login" && (
                 <NavLink to="/login" className={btnPrimary}>
@@ -379,63 +397,28 @@ function Header() {
                 );
               })}
               <div className="my-1 border-t border-line" />
-              <a
-                href={GITHUB_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                role="menuitem"
-                onClick={() => setMenuOpen(false)}
-                className={menuItem}
-              >
-                <svg viewBox="0 0 24 24" className="size-4" fill="currentColor" aria-hidden="true">
-                  <path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57C20.565 21.795 24 17.31 24 12c0-6.63-5.37-12-12-12z" />
-                </svg>
-                GitHub
-              </a>
-              <div role="menuitem">
-                <ThemeToggle menuItem />
-              </div>
-              <div role="menuitem">
-                <AboutSection onOpen={() => setMenuOpen(false)} />
-              </div>
               {status === "authenticated" ? (
+                <AuthenticatedMenuActions onClose={() => setMenuOpen(false)} />
+              ) : (
                 <>
                   <div role="menuitem">
-                    <ViewModeToggle menuItem onClose={() => setMenuOpen(false)} />
+                    <ThemeToggle menuItem />
                   </div>
-                  <NavLink
-                    to="/perfil"
-                    role="menuitem"
-                    onClick={() => setMenuOpen(false)}
-                    className={menuItem}
-                  >
-                    <UserRound className="size-4" />
-                    Perfil
-                  </NavLink>
-                  <button
-                    type="button"
-                    role="menuitem"
-                    onClick={() => {
-                      setMenuOpen(false);
-                      void useAuthStore.getState().logout();
-                    }}
-                    className={menuItem}
-                  >
-                    <LogOut className="size-4" />
-                    Cerrar sesión
-                  </button>
+                  <GitHubMenuItem onClose={() => setMenuOpen(false)} />
+                  <div role="menuitem">
+                    <AboutSection onOpen={() => setMenuOpen(false)} />
+                  </div>
+                  {location.pathname !== "/login" && (
+                    <NavLink
+                      to="/login"
+                      role="menuitem"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex w-full items-center gap-2 rounded-lg bg-ochre-500 px-3 py-2 text-sm font-semibold text-pine-950 transition hover:bg-ochre-400"
+                    >
+                      Entrar
+                    </NavLink>
+                  )}
                 </>
-              ) : (
-                location.pathname !== "/login" && (
-                  <NavLink
-                    to="/login"
-                    role="menuitem"
-                    onClick={() => setMenuOpen(false)}
-                    className="flex w-full items-center gap-2 rounded-lg bg-ochre-500 px-3 py-2 text-sm font-semibold text-pine-950 transition hover:bg-ochre-400"
-                  >
-                    Entrar
-                  </NavLink>
-                )
               )}
             </div>
           )}

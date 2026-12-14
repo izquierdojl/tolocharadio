@@ -22,6 +22,11 @@ TolochaRadio es completamente autoalojable y de código abierto: control total s
 
 El proyecto ha sido realizado utilizando enteramente la metodología SDD, utilizando [OpenSpec][https://github.com/Fission-AI/OpenSpec/] por motivos de aprendizaje y buenas prácticas de desarrollo.
 
+## Clientes
+
+- **Web y escritorio**: este repositorio, con el cliente web y el cliente nativo para Windows/Linux ([Escritorio](docs/escritorio.md)).
+- **Android**: [cliente Android de TolochaRadio](https://github.com/izquierdojl/tolocharadio-android).
+
 ## Documentación
 
 | Página | Contenido |

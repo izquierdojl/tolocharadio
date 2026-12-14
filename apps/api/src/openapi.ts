@@ -48,10 +48,41 @@ const userSchema = {
     email: { type: "string", format: "email" },
     name: { type: ["string", "null"] },
     theme: { type: "string", enum: ["light", "dark"], description: "Preferencia de tema de la interfaz" },
-    defaultView: { type: "string", enum: ["explorar", "favoritos", "historial"], description: "Vista inicial por defecto" },
+    defaultSection: {
+      type: "string",
+      enum: ["radio", "podcasts"],
+      description: "Sección inicial por defecto",
+    },
+    defaultView: {
+      type: "string",
+      enum: ["explorar", "favoritos", "historial", "estadisticas", "mis-emisoras"],
+      description: "Vista inicial por defecto de Radio",
+    },
+    defaultPodcastView: {
+      type: "string",
+      enum: [
+        "inicio",
+        "descubrir",
+        "suscripciones",
+        "cola",
+        "listas",
+        "favoritos",
+        "estadisticas",
+      ],
+      description: "Vista inicial por defecto de Podcasts",
+    },
     createdAt: { type: "integer", description: "Marca de tiempo en milisegundos" },
   },
-  required: ["id", "email", "name", "theme", "defaultView", "createdAt"],
+  required: [
+    "id",
+    "email",
+    "name",
+    "theme",
+    "defaultSection",
+    "defaultView",
+    "defaultPodcastView",
+    "createdAt",
+  ],
 } as const;
 
 const authResponseSchema = {
@@ -976,11 +1007,38 @@ export function buildOpenApi(): Record<string, unknown> {
         },
         patch: {
           tags: ["Usuarios"],
-          summary: "Actualizar perfil (nombre, tema y/o vista por defecto)",
+          summary: "Actualizar perfil (nombre, tema y preferencias de inicio)",
           ...requireAuth,
           requestBody: {
             required: true,
-            content: { "application/json": { schema: { type: "object", properties: { name: { type: "string", maxLength: 80 }, theme: { type: "string", enum: ["light", "dark"] }, defaultView: { type: "string", enum: ["explorar", "favoritos", "historial"] } } } } },
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    name: { type: "string", maxLength: 80 },
+                    theme: { type: "string", enum: ["light", "dark"] },
+                    defaultSection: { type: "string", enum: ["radio", "podcasts"] },
+                    defaultView: {
+                      type: "string",
+                      enum: ["explorar", "favoritos", "historial", "estadisticas", "mis-emisoras"],
+                    },
+                    defaultPodcastView: {
+                      type: "string",
+                      enum: [
+                        "inicio",
+                        "descubrir",
+                        "suscripciones",
+                        "cola",
+                        "listas",
+                        "favoritos",
+                        "estadisticas",
+                      ],
+                    },
+                  },
+                },
+              },
+            },
           },
           responses: {
             "200": { description: "Perfil actualizado", content: { "application/json": { schema: { type: "object", properties: { user: { $ref: "#/components/schemas/User" } }, required: ["user"] } } } },

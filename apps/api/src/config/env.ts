@@ -173,9 +173,23 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
 
 export type UserTheme = "light" | "dark";
 
-export type UserDefaultView = "explorar" | "favoritos" | "historial";
+export type UserDefaultView =
+  | "explorar"
+  | "favoritos"
+  | "historial"
+  | "estadisticas"
+  | "mis-emisoras";
 
 export type UserDefaultSection = "radio" | "podcasts";
+
+export type UserDefaultPodcastView =
+  | "inicio"
+  | "descubrir"
+  | "suscripciones"
+  | "cola"
+  | "listas"
+  | "favoritos"
+  | "estadisticas";
 
 export interface PublicUser {
   id: number;
@@ -184,5 +198,6 @@ export interface PublicUser {
   theme: UserTheme;
   defaultView: UserDefaultView;
   defaultSection: UserDefaultSection;
+  defaultPodcastView: UserDefaultPodcastView;
   createdAt: number;
 }

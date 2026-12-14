@@ -1,4 +1,11 @@
-import type { Config, PublicUser, UserDefaultSection, UserDefaultView, UserTheme } from "./config/env.js";
+import type {
+  Config,
+  PublicUser,
+  UserDefaultPodcastView,
+  UserDefaultSection,
+  UserDefaultView,
+  UserTheme,
+} from "./config/env.js";
 import type { DB } from "./db/client.js";
 import type { JwtService } from "./lib/jwt.js";
 import type { AuthService } from "./services/auth.js";
@@ -26,6 +33,7 @@ export interface UserIdentity {
   theme: UserTheme;
   defaultView: UserDefaultView;
   defaultSection?: UserDefaultSection;
+  defaultPodcastView?: UserDefaultPodcastView;
   createdAt: number;
 }
 
@@ -60,6 +68,7 @@ export function toPublicUser(user: UserIdentity): PublicUser {
     theme: user.theme,
     defaultView: user.defaultView,
     defaultSection: user.defaultSection ?? "radio",
+    defaultPodcastView: user.defaultPodcastView ?? "inicio",
     createdAt: user.createdAt,
   };
 }

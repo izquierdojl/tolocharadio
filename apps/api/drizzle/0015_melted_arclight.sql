@@ -1,0 +1,1 @@
+ALTER TABLE `users` ADD `default_podcast_view` text DEFAULT 'inicio' NOT NULL;

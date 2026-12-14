@@ -14,7 +14,7 @@ Todos los textos visibles de la interfaz SHALL estar en español, incluidos men�
 - **THEN** todos los textos y mensajes de la interfaz se muestran en español
 
 ### Requirement: Portada de inicio temática
-La pantalla de inicio de la aplicación (`/`) SHALL ser pública y mostrar la temática de la Sierra de TolochaRadio: titular, ilustración/fono de la sierra (montañas y radio), botones hacia el inicio de sesión y el registro, y, si el usuario ya tiene sesión, SHALL redirigir automáticamente a su vista inicial por defecto (exploración, favoritos o historial) sin mostrar la portada.
+La pantalla de inicio de la aplicación (`/`) SHALL ser pública y mostrar la temática de la Sierra de TolochaRadio: titular, ilustración/fono de la sierra (montañas y radio), botones hacia el inicio de sesión y el registro, y, si el usuario ya tiene sesión, SHALL redirigir automáticamente a su vista inicial por defecto según su sección y preferencias (vista inicial de Radio o de Podcasts) sin mostrar la portada.
 
 #### Scenario: Invitado en la portada
 - **WHEN** un usuario sin sesión abre la aplicación
@@ -26,7 +26,7 @@ La pantalla de inicio de la aplicación (`/`) SHALL ser pública y mostrar la te
 
 #### Scenario: Usuario autenticado en la portada
 - **WHEN** un usuario con sesión abierta abre la raíz (`/`)
-- **THEN** es redirigido automáticamente a su vista inicial por defecto (`/explorar`, `/favoritos` o `/historial`) en lugar de ver la portada
+- **THEN** es redirigido automáticamente a la vista inicial que le corresponde por su sección y preferencia (Radio o Podcasts) en lugar de ver la portada
 
 ### Requirement: Exploración de emisoras en rejilla
 La exploración de emisoras en rejilla SHALL estar disponible únicamente para usuarios con sesión abierta. La pantalla muestra las emisoras en tarjetas responsive (adaptable a móvil y escritorio), cada una con imagen, nombre y acciones rápidas (reproducir y añadir a favoritos). El botón de reproducción SHALL ser siempre visible sobre la imagen de la tarjeta con un fondo semi-transparente, sin depender del hover del ratón. Un usuario sin sesión que intente acceder a la exploración SHALL ser conducido a la portada o al inicio de sesión, sin ver la rejilla. En pantallas de smartphones (menores de 640px), la navegación principal SHALL ocultarse tras un menú hamburguesa para maximizar el espacio disponible para el contenido. Todas las tarjetas en la rejilla SHALL tener altura uniforme, autoajustándose al contenido más alto de la fila, para mantener un diseño visual consistente.
@@ -242,19 +242,19 @@ La interfaz SHALL recordar la preferencia de tema del usuario: si hay sesión ab
 - **THEN** la nueva preferencia se envía a la API y se aplica inmediatamente
 
 ### Requirement: Modo de vista de emisoras (tarjeta/lista)
-La interfaz SHALL ofrecer, para usuarios autenticados, un control en la cabecera que alterna entre dos modos de presentación de las emisoras: el modo tarjeta (rejilla responsive de tarjetas, el modo actual por defecto) y el modo lista (filas densas con los datos y acciones de la emisora). El modo seleccionado SHALL aplicarse globalmente a todas las vistas que listan emisoras del usuario — exploración/búsqueda, favoritos e historial — y SHALL mantenerse al navegar entre ellas. La aplicación SHALL recordar el modo elegido en el dispositivo (localStorage) y aplicarlo al recargar la página. El modo tarjeta SHALL ser el predeterminado cuando no exista una preferencia guardada. El control de modo de vista SHALL estar visible y accesible tanto en pantallas de escritorio (>= 640px) como en pantallas de smartphones (< 640px). En dispositivos móviles, el control SHALL mostrarse en la cabecera de forma accesible, ya sea directamente visible junto al logotipo o integrado en el menú hamburguesa de manera que el usuario pueda alternar entre modos sin salir de la pantalla actual.
+La interfaz SHALL ofrecer, para usuarios autenticados, un control que alterna entre dos modos de presentación de las emisoras: el modo tarjeta (rejilla responsive de tarjetas, el modo por defecto) y el modo lista (filas densas con los datos y las acciones de la emisora). El modo seleccionado SHALL aplicarse globalmente a todas las vistas que listan emisoras del usuario — exploración/búsqueda, favoritos e historial — y SHALL mantenerse al navegar entre ellas. La aplicación SHALL recordar el modo elegido en el dispositivo (localStorage) y aplicarlo al recargar la página. El modo tarjeta SHALL ser el predeterminado cuando no exista una preferencia guardada. El control SHALL estar en el menú de usuario en escritorio (justo debajo del cambio de tema) y en el menú hamburguesa en móvil (en la misma posición), de modo que el usuario pueda alternar entre modos sin salir de la pantalla actual.
 
 #### Scenario: Alternar modo desde la cabecera
-- **WHEN** un usuario autenticado pulsa el control de modo de vista en la cabecera
+- **WHEN** un usuario autenticado en escritorio pulsa el control de modo de vista en el menú de usuario de la cabecera
 - **THEN** la presentación de las emisoras alterna entre tarjeta (rejilla) y lista en todas las vistas que la usan
 
 #### Scenario: Alternar modo en móvil
-- **WHEN** un usuario autenticado visualiza la aplicación en una pantalla menor a 640px de ancho y pulsa el control de modo de vista
+- **WHEN** un usuario autenticado visualiza la aplicación en una pantalla menor a 640px de ancho y pulsa el control de modo de vista en el menú hamburguesa
 - **THEN** la presentación de las emisoras alterna entre tarjeta y lista en todas las vistas que la usan
 
 #### Scenario: Control accesible en móvil
 - **WHEN** un usuario autenticado visualiza la aplicación en una pantalla menor a 640px de ancho
-- **THEN** el control de modo de vista es visible y accesible sin necesidad de desplazarse fuera de la pantalla actual
+- **THEN** el control de modo de vista es visible y accesible dentro del menú hamburguesa sin salir de la pantalla actual
 
 #### Scenario: Aplicación global entre secciones
 - **WHEN** un usuario cambia al modo lista y navega entre explorar, favoritos e historial
@@ -285,7 +285,7 @@ La interfaz SHALL ofrecer, para usuarios autenticados, un control en la cabecera
 Los listados de podcasts (`/podcasts` y `/podcasts/suscripciones`) SHALL respetar el modo global tarjeta/lista. En `/podcasts`, «Tus podcasts», «Continuar escuchando» y «Novedades» SHALL cambiar de presentación: tarjeta usa rejilla responsive (episodios en dos columnas en pantallas anchas) y lista usa una sola columna densa. En modo lista, cada podcast muestra portada, título, autor, episodios, estado de suscripción y la acción contextual. El modo tarjeta SHALL ser el predeterminado.
 
 #### Scenario: Alternar modo desde la cabecera en podcasts
-- **WHEN** un usuario autenticado está en una vista de podcasts y pulsa el control de modo de vista de la cabecera
+- **WHEN** un usuario autenticado está en una vista de podcasts y pulsa el control de modo de vista en el menú de usuario o hamburguesa de la cabecera
 - **THEN** los listados de podcasts alternan entre la rejilla de tarjetas y las filas de lista
 
 #### Scenario: Aplicación global entre radio y podcasts
@@ -365,29 +365,41 @@ Cuando la funcionalidad de podcasts esté activa, el ítem «Cola» de la navega
 - **THEN** no se muestra el bloque «Cola de reproducción» y el acceso a la cola sigue disponible desde la navegación
 
 ### Requirement: Enlace al repositorio de GitHub
-La interfaz SHALL mostrar, de forma visible y accesible desde todas las vistas, un enlace con el icono de GitHub que dirija al repositorio del proyecto (`https://www.github.com/izquierdojl/tolocharadio`). El enlace SHALL estar disponible tanto para usuarios con sesión abierta como para invitados, y SHALL abrir el repositorio en una pestaña nueva. El icono y su enlace SHALL mantener el estilo y la coherencia visual del resto de la interfaz.
+La interfaz SHALL ofrecer, visible y accesible desde todas las vistas, un enlace al repositorio (`https://www.github.com/izquierdojl/tolocharadio`) que se abrirá en pestaña nueva con `rel="noopener noreferrer"`. Con sesión en escritorio estará en el menú de usuario; en móvil, en el menú hamburguesa; los invitados en escritorio conservarán el icono en la cabecera. Mantendrá el estilo y la coherencia visual del resto de la interfaz.
 
 #### Scenario: Enlace visible en la cabecera
 - **WHEN** un usuario ve la aplicación desde cualquier vista
-- **THEN** la cabecera muestra el icono de GitHub como enlace al repositorio del proyecto
+- **THEN** tiene acceso al enlace de GitHub desde el menú de usuario (con sesión en escritorio), el menú hamburguesa (móvil) o el icono de la cabecera (invitado en escritorio)
+
+#### Scenario: Enlace en el menú de usuario con sesión
+- **WHEN** un usuario autenticado en escritorio abre el menú de usuario
+- **THEN** ve la opción «GitHub» y al pulsarla se abre el repositorio en una pestaña nueva
+
+#### Scenario: Enlace en el menú hamburguesa móvil
+- **WHEN** un usuario autenticado o invitado abre el menú hamburguesa en móvil
+- **THEN** ve la opción «GitHub» y al pulsarla se abre el repositorio en una pestaña nueva
 
 #### Scenario: Abrir el repositorio
-- **WHEN** un usuario pulsa el icono de GitHub
+- **WHEN** un usuario pulsa el enlace de GitHub en cualquiera de sus ubicaciones
 - **THEN** el repositorio se abre en una pestaña nueva del navegador
 
 #### Scenario: Disponible sin sesión
-- **WHEN** un usuario sin sesión abierta ve la aplicación
-- **THEN** el enlace al repositorio de GitHub sigue visible y operativo
+- **WHEN** un usuario sin sesión abierta ve la aplicación en escritorio
+- **THEN** la cabecera muestra el icono de GitHub como enlace operativo al repositorio
+
+#### Scenario: Cabecera despejada con sesión
+- **WHEN** un usuario autenticado ve la cabecera en escritorio
+- **THEN** no se muestra un icono suelto de GitHub fuera del menú de usuario
 
 ### Requirement: Vista inicial por defecto configurable
-La interfaz SHALL ofrecer en el perfil (`/perfil`) un selector de vista inicial por defecto con las opciones Explorar, Favoritos e Historial, que muestre el valor guardado en el perfil del usuario y permita cambiarlo con confirmación visual. Tras iniciar sesión o registrarse, la interfaz SHALL dirigir al usuario a su vista por defecto. La preferencia guardada en el perfil SHALL ser la única fuente de verdad (sin copia en localStorage) y el valor `explorar` SHALL aplicarse cuando no exista preferencia guardada. Todos los textos del selector SHALL estar en español.
+La interfaz SHALL ofrecer en `/perfil` un selector de vista inicial de Radio con las opciones Explorar, Favoritos, Historial, Estadísticas y Mis emisoras, que muestre y permita cambiar el valor guardado con confirmación visual. Tras iniciar sesión o registrarse, con sección Radio, SHALL dirigir a esa vista. La preferencia del perfil SHALL ser la única fuente de verdad (sin localStorage), con `explorar` por defecto; todos los textos estarán en español.
 
 #### Scenario: Selector visible en el perfil
 - **WHEN** un usuario autenticado abre su perfil
-- **THEN** ve un selector de vista por defecto con las opciones Explorar, Favoritos e Historial marcando su valor actual
+- **THEN** ve un selector de vista inicial de Radio con las opciones Explorar, Favoritos, Historial, Estadísticas y Mis emisoras marcando su valor actual
 
 #### Scenario: Cambio de vista por defecto
-- **WHEN** un usuario autenticado elige otra opción en el selector y la guarda
+- **WHEN** un usuario autenticado elige otra opción en el selector de Radio y guarda
 - **THEN** la preferencia se envía a la API, se confirma visualmente que se ha guardado y el selector refleja el nuevo valor
 
 #### Scenario: Error al guardar la preferencia
@@ -395,15 +407,15 @@ La interfaz SHALL ofrecer en el perfil (`/perfil`) un selector de vista inicial 
 - **THEN** la interfaz muestra un mensaje de error comprensible en español y mantiene el valor anterior en el selector
 
 #### Scenario: Redirección tras iniciar sesión
-- **WHEN** un usuario inicia sesión con una vista por defecto de Favoritos o Historial
-- **THEN** la aplicación lo dirige directamente a `/favoritos` o `/historial` en lugar de a la portada o a la exploración
+- **WHEN** un usuario inicia sesión con sección inicial Radio y una vista por defecto distinta de Explorar
+- **THEN** la aplicación lo dirige directamente a la ruta de esa vista (`/favoritos`, `/historial`, `/estadisticas` o `/mis-emisoras`)
 
 #### Scenario: Redirección tras registrarse
-- **WHEN** un usuario completa el registro (con vista por defecto `explorar`)
+- **WHEN** un usuario completa el registro (con vista por defecto `explorar` y sección Radio)
 - **THEN** la aplicación lo dirige a `/explorar`
 
 #### Scenario: Vista por defecto sin preferencia guardada
-- **WHEN** un usuario autenticado sin preferencia de vista guardada accede o abre la aplicación
+- **WHEN** un usuario autenticado sin preferencia de vista guardada accede o abre la aplicación con sección Radio
 - **THEN** la aplicación lo dirige a `/explorar`
 
 ### Requirement: Integración con el cliente de escritorio
@@ -460,11 +472,19 @@ Cuando `features.podcasts` esté activo en `/api/v1/config`, `AppShell` SHALL mo
 - **THEN** el router redirige de forma transparente a `/explorar` o `/favoritos` conservando la compatibilidad con marcadores y el cliente de escritorio
 
 ### Requirement: Sección inicial por defecto configurable (`defaultSection`)
-El perfil de usuario (`/perfil` y `PATCH /api/v1/users/me`) SHALL permitir elegir la sección inicial por defecto (`defaultSection`: `"radio"` o `"podcasts"`, con `"radio"` como valor predeterminado). Cuando el usuario autenticado acceda a `/` o inicie sesión, SHALL ser redirigido a `/podcasts` si su `defaultSection` es `"podcasts"`, o a su `defaultView` de radio (`/explorar`, `/favoritos` o `/historial`) si su `defaultSection` es `"radio"`.
+El perfil (`/perfil` y `PATCH /api/v1/users/me`) SHALL permitir elegir la sección inicial (`defaultSection`: `"radio"` o `"podcasts"`, por defecto `"radio"`). Al acceder a `/` o iniciar sesión, el usuario SHALL ser redirigido a la vista inicial de Podcasts si `defaultSection` es `"podcasts"`, o a la de Radio si es `"radio"`. Con `features.podcasts` en `false`, las opciones de Podcasts SHALL ocultarse en el perfil.
 
 #### Scenario: Usuario con sección inicial en Podcasts
 - **WHEN** un usuario autenticado con `defaultSection: "podcasts"` abre `/` o inicia sesión
-- **THEN** la aplicación lo redirige automáticamente a `/podcasts`
+- **THEN** la aplicación lo redirige automáticamente a su vista inicial de Podcasts o, si no tiene preferencia guardada, a `/podcasts`
+
+#### Scenario: Usuario con sección inicial en Radio
+- **WHEN** un usuario autenticado con `defaultSection: "radio"` abre `/` o inicia sesión
+- **THEN** la aplicación lo redirige automáticamente a su vista inicial de Radio o, si no tiene preferencia guardada, a `/explorar`
+
+#### Scenario: Podcasts desactivados en el perfil
+- **WHEN** un usuario autenticado abre el perfil en un servidor con `features.podcasts` en `false`
+- **THEN** no se muestran la opción de sección inicial Podcasts ni el selector de vista inicial de Podcasts
 
 ### Requirement: Respuesta a la pulsación en botones
 La interfaz SHALL dar respuesta visual inmediata a la pulsación en los botones principales (reproducir en tarjeta y fila, favorito, copiar enlace, reintentar, controles del reproductor y toggles de cabecera) mediante una reducción de escala breve al presionar.
@@ -567,16 +587,24 @@ Cuando la caja de búsqueda de podcasts esté vacía y el descubrimiento externo
 - **WHEN** el servidor tiene el descubrimiento externo deshabilitado
 - **THEN** la sección «Populares» no se muestra
 
-### Requirement: Cabecera de la sección Podcasts sin desbordamiento
-En la sección Podcasts, la navegación de la cabecera SHALL mostrar texto solo en la opción activa; las demás se muestran como iconos que conservan su nombre accesible y como ayuda emergente.
+### Requirement: Cabecera de navegación colapsada en Radio y Podcasts
+En las secciones Radio y Podcasts, la navegación de la cabecera SHALL aplicar la misma regla: mostrar texto solo en la opción activa desde `sm` (640 px), y mostrar el resto de opciones como iconos que conservan su nombre accesible y su ayuda emergente. La opción activa SHALL ser visible desde `sm` en ambas secciones y la cabecera completa, incluido el menú de usuario, SHALL caber sin desplazamiento horizontal.
 
 #### Scenario: Escritorio
-- **WHEN** un usuario autenticado abre una pantalla de Podcasts con un ancho de 1024 px o más
-- **THEN** la cabecera completa, incluido el menú de usuario, cabe sin desplazamiento horizontal
+- **WHEN** un usuario autenticado abre una pantalla de Radio o Podcasts con un ancho de 1024 px o más
+- **THEN** la navegación muestra el texto de la opción activa, el resto de opciones como iconos y la cabecera completa cabe sin desplazamiento horizontal
+
+#### Scenario: Ancho intermedio
+- **WHEN** un usuario autenticado visualiza la aplicación entre 640 y 1023 px de ancho
+- **THEN** la opción activa muestra su texto y el resto solo su icono, sin desbordamiento horizontal
 
 #### Scenario: Opción no activa
 - **WHEN** el usuario pasa el puntero sobre una opción que solo muestra su icono
-- **THEN** ve el nombre de la opción
+- **THEN** ve el nombre de la opción como ayuda emergente
+
+#### Scenario: Nombre accesible en opciones colapsadas
+- **WHEN** un lector de pantalla recorre una opción que solo muestra su icono
+- **THEN** anuncia el nombre de la opción aunque el texto no sea visible
 
 ### Requirement: Actividad en las tarjetas de descubrimiento
 Las tarjetas de resultado de búsqueda y de «Populares» SHALL mostrar, cuando estén disponibles, la fecha del último episodio con su antigüedad relativa, el número de episodios y la frecuencia estimada con una etiqueta legible. Si el último episodio tiene más de un año, SHALL mostrar el aviso «Sin actividad reciente» y resaltar la fecha en ámbar. Los datos ausentes SHALL omitirse sin dejar huecos ni textos vacíos, y la tarjeta NO SHALL desbordarse en móvil.
@@ -668,6 +696,7 @@ El reproductor fijo inferior SHALL incluir en su espacio inferior el área segur
 
 - **WHEN** un usuario abre la PWA instalada en un smartphone con indicador inferior de gestos
 - **THEN** los controles del reproductor quedan por encima del indicador, sin solaparse
+
 ### Requirement: Elevación calibrada para cada tema
 Las sombras y la elevación de tarjetas, menús, diálogos y paneles SHALL estar calibradas para el tema activo: densas en tema oscuro y suaves, en tono de la paleta, en tema claro, sin halos negros sobre fondos claros.
 
@@ -789,3 +818,75 @@ La interfaz SHALL mostrar el tema preferido guardado en el dispositivo desde el 
 #### Scenario: Sin preferencia guardada
 - **WHEN** un usuario sin preferencia guardada abre la aplicación
 - **THEN** la página se pinta directamente en tema oscuro
+
+### Requirement: Vista inicial de Podcasts configurable (`defaultPodcastView`)
+El perfil (`/perfil` y `PATCH /api/v1/users/me`) SHALL permitir elegir la vista inicial de Podcasts (`defaultPodcastView`) entre Inicio, Descubrir, Suscripciones, Cola, Listas, Favoritos y Estadísticas, con `inicio` por defecto. La preferencia del perfil SHALL ser la única fuente de verdad y SHALL llevar al usuario a la ruta de esa vista tras iniciar sesión, registrarse o abrir `/` cuando `defaultSection` sea `podcasts`.
+
+#### Scenario: Selector visible en el perfil
+- **WHEN** un usuario autenticado con podcasts activos abre su perfil
+- **THEN** ve un selector de vista inicial de Podcasts con Inicio, Descubrir, Suscripciones, Cola, Listas, Favoritos y Estadísticas marcando su valor actual
+
+#### Scenario: Cambio de vista inicial de Podcasts
+- **WHEN** un usuario autenticado elige otra opción en el selector de Podcasts y guarda
+- **THEN** la preferencia se envía a la API, se confirma visualmente y el selector refleja el nuevo valor
+
+#### Scenario: Redirección a la vista inicial de Podcasts
+- **WHEN** un usuario con `defaultSection: "podcasts"` y vista inicial de Podcasts `cola` inicia sesión o abre `/`
+- **THEN** la aplicación lo dirige a `/podcasts/cola`
+
+#### Scenario: Valor por defecto de Podcasts
+- **WHEN** un usuario con sección inicial Podcasts no tiene vista inicial de Podcasts guardada
+- **THEN** la aplicación lo dirige a `/podcasts`
+
+### Requirement: Configuración de inicio agrupada en el perfil
+El perfil SHALL agrupar la sección inicial, la vista inicial de Radio y la vista inicial de Podcasts en un único bloque «Inicio» con un solo botón Guardar. Al guardar SHALL enviar las preferencias modificadas y mostrar confirmación visual o error en español. Si `features.podcasts` es `false`, el bloque SHALL ocultar las opciones de Podcasts y mostrar solo la configuración de Radio.
+
+#### Scenario: Guardado conjunto
+- **WHEN** un usuario autenticado cambia la sección inicial y/o las vistas iniciales en el bloque «Inicio» y pulsa Guardar
+- **THEN** las preferencias se envían a la API y se confirma visualmente el guardado
+
+#### Scenario: Error al guardar
+- **WHEN** falla el guardado del bloque «Inicio»
+- **THEN** la interfaz muestra un error comprensible en español y conserva los valores anteriores
+
+#### Scenario: Podcasts desactivados
+- **WHEN** `features.podcasts` es `false`
+- **THEN** el bloque «Inicio» solo muestra la sección Radio y la vista inicial de Radio
+
+### Requirement: Menú de usuario unificado en escritorio y móvil
+El menú desplegable de usuario en escritorio y el menú hamburguesa móvil SHALL compartir el mismo orden de acciones: Perfil, Tema, Vista tarjeta/lista, GitHub, Acerca de... y Cerrar sesión, omitiendo las no disponibles para invitados. En escritorio con sesión, GitHub y el cambio de vista SHALL residir únicamente en el menú de usuario, no como iconos de la cabecera; los invitados en escritorio SHALL conservar el icono de GitHub. Seleccionar una opción SHALL cerrar el menú.
+
+#### Scenario: Orden en escritorio con sesión
+- **WHEN** un usuario autenticado abre el menú de usuario en escritorio
+- **THEN** las acciones aparecen en orden Perfil, Tema, Vista tarjeta/lista, GitHub, Acerca de... y Cerrar sesión
+
+#### Scenario: Orden en móvil con sesión
+- **WHEN** un usuario autenticado abre el menú hamburguesa en móvil
+- **THEN** las acciones aparecen en el mismo orden que en escritorio, después de la navegación de la sección
+
+#### Scenario: Cabecera sin iconos de GitHub ni vista con sesión
+- **WHEN** un usuario autenticado ve la cabecera en escritorio
+- **THEN** no aparecen iconos sueltos de GitHub ni de cambio de vista junto al menú de usuario
+
+#### Scenario: Invitado en escritorio
+- **WHEN** un usuario sin sesión ve la cabecera en escritorio
+- **THEN** conserva el icono de GitHub visible y el control de tema
+
+#### Scenario: Cierre al seleccionar
+- **WHEN** el usuario pulsa GitHub, Vista tarjeta/lista o Acerca de... en cualquiera de los menús
+- **THEN** el menú se cierra tras ejecutar la acción
+
+### Requirement: El selector de sección respeta la vista inicial preferida
+Al cambiar entre Radio y Podcasts desde el selector de la cabecera, la aplicación SHALL navegar a la vista inicial configurada de la sección elegida (`defaultView` en Radio o `defaultPodcastView` en Podcasts, con sus valores por defecto), sin modificar las preferencias guardadas.
+
+#### Scenario: Cambio a Podcasts con vista preferida
+- **WHEN** un usuario con `defaultPodcastView: "cola"` pulsa Podcasts en el selector de sección
+- **THEN** la aplicación navega a `/podcasts/cola` sin modificar sus preferencias
+
+#### Scenario: Cambio a Radio con vista preferida
+- **WHEN** un usuario con `defaultView: "mis-emisoras"` pulsa Radio en el selector de sección
+- **THEN** la aplicación navega a `/mis-emisoras` sin modificar sus preferencias
+
+#### Scenario: Cambio de sección sin preferencias guardadas
+- **WHEN** un usuario sin vistas iniciales guardadas pulsa Radio o Podcasts en el selector
+- **THEN** la aplicación navega a `/explorar` o `/podcasts` respectivamente
