@@ -1,4 +1,6 @@
 import { CalendarDays, Rss } from "lucide-react";
+import type { MouseEvent } from "react";
+import { isInteractiveCardTarget } from "../../lib/cardInteraction.js";
 import type { PodcastSearchResult } from "../../lib/types.js";
 import {
   formatEpisodeDate,
@@ -12,10 +14,12 @@ import { badge, btnPrimary, cardInteractive } from "../uiClasses.js";
 export function PodcastSearchResultCard({
   result,
   onSubscribe,
+  onPreview,
   pending,
 }: {
   result: PodcastSearchResult;
   onSubscribe: (feedUrl: string) => void;
+  onPreview?: (feedUrl: string) => void;
   pending: boolean;
 }): React.JSX.Element {
   const episodeDate = formatEpisodeDate(result.latestEpisodeAt);
@@ -25,13 +29,32 @@ export function PodcastSearchResultCard({
   const stale = isPodcastActivityStale(result.latestEpisodeAt);
   const hasActivity = episodeDate !== null || episodeCount !== null || frequency !== null;
 
+  const handleCardClick = (event: MouseEvent<HTMLElement>): void => {
+    if (isInteractiveCardTarget(event.target)) return;
+    onPreview?.(result.feedUrl);
+  };
+
   return (
-    <article className={`flex gap-3 rounded-2xl bg-surface-raised p-3 ${cardInteractive}`}>
+    <article
+      onClick={handleCardClick}
+      className={`flex gap-3 rounded-2xl bg-surface-raised p-3 ${
+        onPreview ? "cursor-pointer" : ""
+      } ${cardInteractive}`}
+    >
       <div className="size-20 shrink-0 overflow-hidden rounded-xl bg-surface-soft">
         <PodcastCover src={result.imageUrl} name={result.title} alt={result.title} className="size-full" />
       </div>
       <div className="flex min-w-0 flex-1 flex-col gap-1">
-        <h3 className="truncate font-semibold text-foreground" title={result.title}>{result.title}</h3>
+        <h3 className="min-w-0 font-semibold text-foreground">
+          <button
+            type="button"
+            onClick={() => onPreview?.(result.feedUrl)}
+            title={result.title}
+            className="block w-full truncate text-left hover:underline"
+          >
+            {result.title}
+          </button>
+        </h3>
         <p className="truncate text-xs text-muted" title={result.author ?? "Podcast"}>{result.author ?? "Podcast"}</p>
         {result.description ? (
           <p className="line-clamp-2 text-sm text-muted">{result.description}</p>
@@ -76,7 +99,10 @@ export function PodcastSearchResultCard({
           ))}
           <button
             type="button"
-            onClick={() => onSubscribe(result.feedUrl)}
+            onClick={(event) => {
+              event.stopPropagation();
+              onSubscribe(result.feedUrl);
+            }}
             disabled={pending}
             className={`ml-auto ${btnPrimary}`}
           >

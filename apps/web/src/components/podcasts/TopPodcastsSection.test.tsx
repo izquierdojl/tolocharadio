@@ -26,6 +26,7 @@ const base = {
   onCountryChange: () => undefined,
   onGenreChange: () => undefined,
   onSubscribe: () => undefined,
+  onPreview: () => undefined,
   onRetry: () => undefined,
 };
 
@@ -36,6 +37,7 @@ describe("TopPodcastsSection", () => {
     expect(html).toContain("Programa 1");
     expect(html).toContain("Programa 2");
     expect(html).toContain("Suscribirse");
+    expect(html).toMatch(/<button[^>]*title="Programa 1"[^>]*>Programa 1<\/button>/);
     expect(html).toContain("Últ. episodio 18 nov 2026");
     expect(html).toContain("32 episodios");
     expect(html).toContain("~semanal");

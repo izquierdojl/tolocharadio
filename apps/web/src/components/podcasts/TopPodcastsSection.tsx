@@ -20,6 +20,7 @@ interface TopPodcastsSectionProps {
   onCountryChange: (country: string) => void;
   onGenreChange: (genre: string | null) => void;
   onSubscribe: (feedUrl: string) => void;
+  onPreview: (feedUrl: string) => void;
   onRetry: () => void;
 }
 
@@ -34,6 +35,7 @@ export function TopPodcastsSection({
   onCountryChange,
   onGenreChange,
   onSubscribe,
+  onPreview,
   onRetry,
 }: TopPodcastsSectionProps): React.JSX.Element {
   return (
@@ -110,6 +112,7 @@ export function TopPodcastsSection({
                 <PodcastSearchResultCard
                   result={result}
                   onSubscribe={onSubscribe}
+                  onPreview={onPreview}
                   pending={subscribePending}
                 />
               </div>

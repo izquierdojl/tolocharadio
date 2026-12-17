@@ -14,6 +14,7 @@ import {
 } from "../../lib/api.js";
 import { parseOpmlFeedUrls } from "../../lib/podcastQueue.js";
 import { runOpmlImport } from "../../lib/opmlImport.js";
+import { PodcastPreviewDialog } from "../../components/podcasts/PodcastPreviewDialog.js";
 import { PodcastSearchResultCard } from "../../components/podcasts/PodcastSearchResultCard.js";
 import { TopPodcastsSection } from "../../components/podcasts/TopPodcastsSection.js";
 import { useTopChartsStore } from "../../stores/topCharts.js";
@@ -81,6 +82,7 @@ export function PodcastSearch() {
   const [rssUrl, setRssUrl] = useState("");
   const [opmlImport, setOpmlImport] = useState<OpmlImportState | null>(null);
   const [opmlCancelling, setOpmlCancelling] = useState(false);
+  const [previewFeedUrl, setPreviewFeedUrl] = useState<string | null>(null);
 
   const configQuery = useQuery({
     queryKey: ["config"],
@@ -125,6 +127,7 @@ export function PodcastSearch() {
       toast.success(`Te has suscrito a ${podcast.title}`);
       void queryClient.invalidateQueries({ queryKey: ["podcast-subscriptions"] });
       void queryClient.invalidateQueries({ queryKey: ["podcast-home"] });
+      void queryClient.invalidateQueries({ queryKey: ["podcast-preview"] });
     },
     onError: (err) => {
       toast.error(err instanceof Error ? err.message : "No se pudo completar la suscripción");
@@ -456,6 +459,7 @@ export function PodcastSearch() {
                   key={result.feedUrl}
                   result={result}
                   onSubscribe={(feedUrl) => subscribeMutation.mutate({ feedUrl })}
+                  onPreview={setPreviewFeedUrl}
                   pending={subscribeMutation.isPending}
                 />
               ))}
@@ -482,6 +486,7 @@ export function PodcastSearch() {
           onCountryChange={setTopCountry}
           onGenreChange={setTopGenre}
           onSubscribe={(feedUrl) => subscribeMutation.mutate({ feedUrl })}
+          onPreview={setPreviewFeedUrl}
           onRetry={() => {
             void topQuery.refetch();
           }}
@@ -499,6 +504,14 @@ export function PodcastSearch() {
         </Link>
         .
       </p>
+
+      {previewFeedUrl ? (
+        <PodcastPreviewDialog
+          key={previewFeedUrl}
+          feedUrl={previewFeedUrl}
+          onClose={() => setPreviewFeedUrl(null)}
+        />
+      ) : null}
     </section>
   );
 }

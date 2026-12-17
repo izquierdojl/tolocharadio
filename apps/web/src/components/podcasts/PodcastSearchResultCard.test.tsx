@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderToStaticMarkup } from "react-dom/server";
 import type { PodcastSearchResult } from "../../lib/types.js";
+import { isInteractiveCardTarget } from "../../lib/cardInteraction.js";
 import { PodcastSearchResultCard } from "./PodcastSearchResultCard.js";
 
 const NOW = new Date(Date.UTC(2026, 11, 9, 12, 0, 0));
@@ -17,9 +18,17 @@ const base: PodcastSearchResult = {
   estimatedFrequency: "weekly",
 };
 
-function render(result: PodcastSearchResult): string {
+function render(
+  result: PodcastSearchResult,
+  onPreview?: (feedUrl: string) => void,
+): string {
   return renderToStaticMarkup(
-    <PodcastSearchResultCard result={result} onSubscribe={() => undefined} pending={false} />,
+    <PodcastSearchResultCard
+      result={result}
+      onSubscribe={() => undefined}
+      onPreview={onPreview}
+      pending={false}
+    />,
   );
 }
 
@@ -95,5 +104,19 @@ describe("PodcastSearchResultCard", () => {
     });
     expect(html).toContain("flex flex-wrap items-center");
     expect(html).toContain("~varias veces por semana");
+  });
+
+  it("convierte el título en un botón accesible para abrir la previsualización", () => {
+    const html = render(base, () => undefined);
+    expect(html).toContain("cursor-pointer");
+    expect(html).toMatch(/<button[^>]*title="Historia"[^>]*>Historia<\/button>/);
+  });
+
+  it("ignora los clics originados en controles internos de la tarjeta", () => {
+    expect(isInteractiveCardTarget(null)).toBe(false);
+    expect(isInteractiveCardTarget({ closest: () => null } as unknown as EventTarget)).toBe(false);
+    expect(
+      isInteractiveCardTarget({ closest: () => ({ tagName: "BUTTON" }) } as unknown as EventTarget),
+    ).toBe(true);
   });
 });

@@ -155,6 +155,18 @@ describe("Publicación del episodio en reproducción desde el reproductor", () =
     expect(changed).toHaveBeenCalledTimes(2);
   });
 
+  it("reproducir desde la previsualización sin suscripción registra el episodio en la cola", async () => {
+    const unsubscribed = { ...podcast, isSubscribed: false };
+    await env.play(makeEpisode(9), unsubscribed);
+
+    expect(env.api.setCurrentEpisode).toHaveBeenLastCalledWith(9, "next");
+    expect(env.player()).toMatchObject({
+      kind: "podcast",
+      isPlaying: true,
+      episode: { id: 9 },
+    });
+  });
+
   it.each(["panel", "lista"])("registra al reanudar desde el %s", async (origin) => {
     const episode = makeEpisode(1, { positionSec: 600 });
     env.player().restoreEpisode(episode, podcast);
