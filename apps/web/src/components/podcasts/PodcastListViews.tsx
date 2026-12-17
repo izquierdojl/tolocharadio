@@ -193,6 +193,7 @@ export function ListDetailView({
           onRemove={smartRules ? undefined : onRemove}
           dragEnabled={!smartRules}
           removeLabel="Quitar de la lista"
+          showPublishedDate
         />
       )}
     </>

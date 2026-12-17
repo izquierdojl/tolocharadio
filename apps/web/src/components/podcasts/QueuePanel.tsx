@@ -26,7 +26,7 @@ import {
   RotateCcw,
   Trash2,
 } from "lucide-react";
-import { formatEpisodeDuration } from "../../lib/podcastFormat.js";
+import { formatEpisodeDate, formatEpisodeDuration } from "../../lib/podcastFormat.js";
 import { EmptyState } from "../EmptyState.js";
 import { applyQueueOrder } from "../../lib/podcastQueue.js";
 import type { PodcastEpisode, PodcastQueue, PodcastSummary } from "../../lib/types.js";
@@ -45,6 +45,8 @@ interface QueueRowProps {
   /** Sin `onRemove` no se muestra el botón de quitar (listas inteligentes). */
   onRemove?: (episodeId: number) => void;
   removeLabel?: string;
+  /** Muestra la fecha de publicación entre el podcast y la duración. */
+  showPublishedDate?: boolean;
   className?: string;
   style?: CSSProperties;
   ref?: Ref<HTMLLIElement>;
@@ -56,13 +58,19 @@ function QueueRow({
   leading,
   onRemove,
   removeLabel = "Quitar de la cola",
+  showPublishedDate = false,
   className = "border-line",
   style,
   ref,
 }: QueueRowProps) {
   const openDetail = useEpisodeDetailStore((s) => s.open);
   const playback = useEpisodePlayback(episode, podcast ?? null);
+  const published = showPublishedDate ? formatEpisodeDate(episode.publishedAt) : null;
   const duration = formatEpisodeDuration(episode.durationSec);
+  const meta = [podcast?.title ?? "Podcast", published, duration].filter(
+    (part): part is string => Boolean(part),
+  );
+  const metaText = meta.join(" · ");
   const favorite = useEpisodeFavorite({
     episodeId: episode.id,
     isFavorite: Boolean(episode.isFavorite),
@@ -106,10 +114,9 @@ function QueueRow({
         )}
         <p
           className="truncate text-xs tabular-nums text-muted"
-          title={`${podcast?.title ?? "Podcast"}${duration ? ` · ${duration}` : ""}`}
+          title={metaText}
         >
-          {podcast?.title ?? "Podcast"}
-          {duration ? ` · ${duration}` : ""}
+          {metaText}
         </p>
       </div>
       <button
@@ -156,6 +163,7 @@ interface SortableQueueItemProps {
   onRemove?: (episodeId: number) => void;
   dragEnabled: boolean;
   removeLabel?: string;
+  showPublishedDate?: boolean;
 }
 
 function SortableQueueItem({
@@ -165,6 +173,7 @@ function SortableQueueItem({
   onRemove,
   dragEnabled,
   removeLabel,
+  showPublishedDate = false,
 }: SortableQueueItemProps) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({
     id: episode.id,
@@ -179,6 +188,7 @@ function SortableQueueItem({
       podcast={podcast}
       onRemove={onRemove}
       removeLabel={removeLabel}
+      showPublishedDate={showPublishedDate}
       leading={
         <>
           {dragEnabled ? (
@@ -212,6 +222,7 @@ interface SortableEpisodeListProps {
   onRemove?: (episodeId: number) => void;
   dragEnabled?: boolean;
   removeLabel?: string;
+  showPublishedDate?: boolean;
 }
 
 /// Episodios reordenables arrastrando. Conserva el orden local mientras se
@@ -223,6 +234,7 @@ export function SortableEpisodeList({
   onRemove,
   dragEnabled = true,
   removeLabel,
+  showPublishedDate = false,
 }: SortableEpisodeListProps) {
   const [order, setOrder] = useState(() => episodes.map((item) => item.id));
   const items = applyQueueOrder(episodes, order);
@@ -258,6 +270,7 @@ export function SortableEpisodeList({
               onRemove={onRemove}
               dragEnabled={dragEnabled}
               removeLabel={removeLabel}
+              showPublishedDate={showPublishedDate}
             />
           ))}
         </ul>

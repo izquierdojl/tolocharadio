@@ -107,6 +107,22 @@ describe("Detalle de una lista", () => {
     expect(buttonOf(html, "Reproducir lista")).not.toContain("disabled=");
   });
 
+  it("muestra la fecha de publicación del episodio en una lista manual", () => {
+    const html = renderDetail([
+      { ...episode(1, "Alfa"), publishedAt: Date.UTC(2026, 10, 17) },
+      episode(2, "Beta"),
+    ]);
+    expect(html).toContain("Podcast · 17 nov 2026 · 10:00");
+    expect(html).toContain('title="Podcast · 17 nov 2026 · 10:00"');
+  });
+
+  it("sin fecha: la fila conserva «podcast · duración» sin separadores vacíos", () => {
+    const html = renderDetail([episode(1, "Alfa")]);
+    expect(html).toContain("Podcast · 10:00");
+    expect(html).not.toContain("Podcast ·  ·");
+    expect(html).not.toContain("Invalid Date");
+  });
+
   it("vacía: estado vacío y «Reproducir lista» deshabilitado", () => {
     const html = renderDetail([]);
     expect(html).toContain("Esta lista está vacía");
@@ -123,6 +139,14 @@ describe("Detalle de una lista", () => {
     expect(html).not.toContain('aria-label="Quitar de la lista"');
     expect(html).not.toContain('aria-label="Reordenar episodio"');
     expect(buttonOf(html, "Reproducir lista")).not.toContain("disabled=");
+  });
+
+  it("inteligente: muestra la fecha de publicación de sus episodios evaluados", () => {
+    const html = renderDetail(
+      [{ ...episode(1, "Alfa"), publishedAt: Date.UTC(2026, 10, 17) }],
+      { kind: "smart", rules: defaultSmartListRules() },
+    );
+    expect(html).toContain("Podcast · 17 nov 2026 · 10:00");
   });
 
   it("inteligente vacía: ninguna regla coincide ahora y reproducir deshabilitado", () => {
