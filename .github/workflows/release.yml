@@ -89,20 +89,30 @@ jobs:
       - name: Resolver Node y la base Alpine
         id: node
         run: |
-          NODE="$(curl -fsSL https://nodejs.org/dist/index.json \
-            | jq -r '[.[] | select(.version | startswith("v26."))][0].version' \
+          VERSIONS="$(curl -fsSL https://nodejs.org/dist/index.json \
+            | jq -r '[.[] | select(.version | startswith("v26."))][].version' \
             | sed 's/^v//' || true)"
-          if [[ -z "$NODE" || "$NODE" == "null" ]]; then
-            echo "::error::No se pudo obtener la última versión de Node 26.x"
+          if [[ -z "$VERSIONS" ]]; then
+            echo "::error::No se pudo obtener la lista de versiones de Node 26.x"
             exit 1
           fi
-          BASE_DIGEST="$(docker buildx imagetools inspect \
-            "docker.io/library/node:${NODE}-alpine" \
-            --format '{{.Manifest.Digest}}' | tr -d '\r\n')"
-          if [[ -z "$BASE_DIGEST" ]]; then
-            echo "::error::No se pudo obtener el digest de node:${NODE}-alpine"
+          NODE=""
+          BASE_DIGEST=""
+          for VERSION in $VERSIONS; do
+            DIGEST="$(docker buildx imagetools inspect \
+              "docker.io/library/node:${VERSION}-alpine" \
+              --format '{{.Manifest.Digest}}' 2>/dev/null | tr -d '\r\n' || true)"
+            if [[ -n "$DIGEST" ]]; then
+              NODE="$VERSION"
+              BASE_DIGEST="$DIGEST"
+              break
+            fi
+          done
+          if [[ -z "$NODE" || -z "$BASE_DIGEST" ]]; then
+            echo "::error::No se encontró ninguna imagen node:<versión 26.x>-alpine disponible en Docker Hub"
             exit 1
           fi
+          echo "Node elegido: $NODE (base $BASE_DIGEST)"
           {
             echo "version=$NODE"
             echo "base_digest=$BASE_DIGEST"
