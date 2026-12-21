@@ -34,7 +34,11 @@ COPY --from=build /app/apps/api/package.json ./apps/api/package.json
 COPY --from=build /app/apps/api/drizzle ./apps/api/drizzle
 COPY --from=build /app/apps/web/dist ./apps/web/dist
 COPY --from=build /app/node_modules ./node_modules
-RUN apk add --no-cache su-exec \
+# La imagen oficial node:* -alpine suele ir por detrás de los parches de
+# seguridad de Alpine (p. ej. busybox con CVE corregido en 3.25). Actualizar
+# aquí evita que el escaneo Trivy del release bloquee la publicación.
+RUN apk upgrade --no-cache \
+  && apk add --no-cache su-exec \
   && rm -rf /usr/local/lib/node_modules/npm \
             /usr/local/lib/node_modules/corepack \
             /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
