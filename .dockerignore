@@ -20,3 +20,5 @@ coverage
 *.log
 .vscode
 .tmp
+# Artefactos de compilación de Rust (pesan GB y docker no los necesita)
+apps/desktop/src-tauri/target
