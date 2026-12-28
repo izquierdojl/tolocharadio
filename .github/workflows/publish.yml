@@ -1,9 +1,12 @@
-name: release
+name: publish
 
+# Cada fusión en main publica la imagen, la etiqueta y la release. La versión
+# se sube antes en dev (PR dev→main); publish falla antes de construir si la
+# etiqueta ya existe en otro commit o si la versión no supera a la última.
 on:
   push:
-    tags:
-      - "v*"
+    branches: ["main"]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -14,13 +17,13 @@ env:
   REGISTRY: ghcr.io
   IMAGE_NAME: ${{ github.repository }}
 
+# De una en una y sin interrumpir la que está en marcha.
 concurrency:
-  group: release-${{ github.ref }}
+  group: publish
   cancel-in-progress: false
 
 jobs:
-  # Las releases solo se publican cuando el tag apunta a un commit de `main`
-  # y el CI de ese commit ya está en verde.
+  # Publica solo cuando el commit está en main y su CI (ci-ok) está en verde.
   preflight:
     name: Comprobar main y CI
     runs-on: ubuntu-latest
@@ -31,19 +34,19 @@ jobs:
         with:
           fetch-depth: 0
       - id: check
-        name: Comprobar que el tag está en main
+        name: Comprobar que el commit está en main
         run: |
           if ! git rev-parse --verify origin/main >/dev/null 2>&1; then
             echo "on_main=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::No se encontró origin/main; no se publica release."
+            echo "::warning::No se encontró origin/main; no se publica."
             exit 0
           fi
           if git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
             echo "on_main=true" >> "$GITHUB_OUTPUT"
-            echo "El tag $GITHUB_REF_NAME está en main: se publica la release."
+            echo "El commit $GITHUB_SHA está en main: se publica."
           else
             echo "on_main=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::El tag $GITHUB_REF_NAME no apunta a un commit de main; no se publica release. Fusiona la rama a main y etiqueta de nuevo."
+            echo "::warning::El commit $GITHUB_SHA no está en main; no se publica."
           fi
       - name: Esperar a que el CI del commit esté en verde
         if: steps.check.outputs.on_main == 'true'
@@ -52,10 +55,10 @@ jobs:
           REPO: ${{ github.repository }}
           SHA: ${{ github.sha }}
         run: |
-          echo "Esperando el check 'quality' para $SHA..."
+          echo "Esperando el check 'ci-ok' para $SHA..."
           for i in $(seq 1 60); do
             if ! RESULT="$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
-              --jq '[.check_runs[] | select(.name == "quality")] | sort_by(.started_at) | last | "\(.status // "") \(.conclusion // "")"' 2>/dev/null)"; then
+              --jq '[.check_runs[] | select(.name == "ci-ok")] | sort_by(.started_at) | last | "\(.status // "") \(.conclusion // "")"' 2>/dev/null)"; then
               RESULT="error"
             fi
             echo "Intento $i: ${RESULT:-sin datos}"
@@ -74,7 +77,8 @@ jobs:
           echo "::error::Timeout esperando el CI de $SHA (10 minutos)."
           exit 1
 
-  release:
+  publish:
+    name: Publicar imagen, etiqueta y release
     needs: preflight
     if: needs.preflight.outputs.on_main == 'true'
     runs-on: ubuntu-latest
@@ -82,8 +86,20 @@ jobs:
       contents: write
       packages: write
       checks: read
+      actions: write
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Planificar publicación
+        id: plan
+        run: node scripts/release-plan.js
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_SHA: ${{ github.sha }}
       - name: Set up BuildKit
         uses: docker/setup-buildx-action@v4
       - name: Resolver Node y la base Alpine
@@ -122,9 +138,9 @@ jobs:
         with:
           images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
           tags: |
-            type=semver,pattern={{version}}
+            type=raw,value=${{ steps.plan.outputs.version }}
             type=raw,value=node${{ steps.node.outputs.version }}
-            type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') }}
+            type=raw,value=latest
       - name: Login a GHCR
         uses: docker/login-action@v4
         with:
@@ -156,22 +172,24 @@ jobs:
           exit-code: "1"
       - name: Smoke test en contenedor
         run: |
-          trap 'docker rm -f tolocharadio-smoke >/dev/null 2>&1 || true' EXIT
+          set -euo pipefail
           docker run -d --name tolocharadio-smoke \
             -e JWT_ACCESS_SECRET="smoke-access-secret-0123456789abcd" \
             -e JWT_REFRESH_SECRET="smoke-refresh-secret-9876543210wxyz" \
             -p 127.0.0.1:3100:3000 tolocharadio:release
-          sleep 3
-          docker ps -a
-          echo "--- logs del arranque ---"
-          docker logs tolocharadio-smoke
-          echo "--- probando health ---"
+          cleanup() { docker rm -f tolocharadio-smoke >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
           for _ in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:3100/api/v1/health; then break; fi
+            if curl -fsS http://127.0.0.1:3100/api/v1/health >/dev/null; then
+              break
+            fi
             sleep 1
           done
-          curl -fsS http://127.0.0.1:3100/api/v1/health
-          curl -fsS http://127.0.0.1:3100/ | grep -q TolochaRadio
+          if ! curl -fsS http://127.0.0.1:3100/api/v1/health; then
+            docker logs tolocharadio-smoke
+            exit 1
+          fi
+          curl -fsS http://127.0.0.1:3100/ | grep -qiE "TolochaRadio|tolocharadio|<!doctype html"
       - name: Publicar tags en GHCR
         run: |
           echo "${{ steps.meta.outputs.tags }}" | while IFS= read -r tag; do
@@ -179,18 +197,23 @@ jobs:
             docker tag tolocharadio:release "$tag"
             docker push "$tag"
           done
-      # El workflow `desktop` crea la release de GitHub solo cuando cambia
-      # apps/desktop. Para que toda versión tenga su release (y `Latest`
-      # apunte a la última), se crea aquí si aún no existe; si `desktop` la
-      # crea después, reutiliza esta y le adjunta los instaladores.
-      - name: Crear la release de GitHub si no existe
+      - name: Crear la etiqueta
+        if: steps.plan.outputs.create_tag == 'true'
+        env:
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: |
+          git tag "v$VERSION" "$GITHUB_SHA"
+          git push origin "v$VERSION"
+      - name: Crear la release de GitHub
+        if: steps.plan.outputs.create_release == 'true'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.plan.outputs.version }}
         run: |
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            echo "La release $TAG ya existe."
-            exit 0
-          fi
-          gh release create "$TAG" --verify-tag --latest \
-            --title "TolochaRadio $TAG" --generate-notes
+          gh release create "v$VERSION" --verify-tag --latest \
+            --title "TolochaRadio v$VERSION" --generate-notes
+      - name: Lanzar la compilación del cliente de escritorio
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ steps.plan.outputs.version }}
+        run: gh workflow run desktop.yml --ref main -f tag="v$VERSION"

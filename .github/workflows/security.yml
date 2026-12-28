@@ -1,7 +1,7 @@
 name: security
 
 # Escaneo diario de la imagen publicada. Los avisos con corrección disponible
-# se suben a code scanning. El workflow `release` escanea la imagen definitiva
+# se suben a code scanning. El workflow `publish` escanea la imagen definitiva
 # antes de publicarla; la CI solo valida la imagen en PRs que tocan Dockerfile
 # o package-lock.
 on:

@@ -4705,7 +4705,7 @@ dependencies = [
 
 [[package]]
 name = "tolocharadio-desktop"
-version = "0.45.0"
+version = "0.55.2"
 dependencies = [
  "reqwest",
  "serde",
