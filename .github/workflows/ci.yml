@@ -11,7 +11,7 @@ permissions:
   pull-requests: read
 
 # Cancela ejecuciones antiguas del mismo PR o rama. En main nunca se cancela:
-# el release por tag consulta el CI del commit exacto.
+# publish espera al CI (ci-ok) del commit exacto.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
@@ -54,10 +54,24 @@ jobs:
               - "apps/web/vite.config.*"
               - "apps/api/vite.config.*"
 
+  # La versión se sube en dev antes de abrir el PR a main. Sin este check se
+  # podría fusionar sin incrementar la versión y publish fallaría al publicar.
+  version:
+    if: github.event_name == 'pull_request' && github.event.pull_request.base.ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - run: npm run version:check
+
   quality:
     needs: changes
     # En un PR dev→main el mismo SHA ya se validó en el push a dev. El merge a
-    # main se vuelve a validar y el release por tag exige `quality` en verde.
+    # main se vuelve a validar y publish exige `quality` en verde.
     if: |
       needs.changes.outputs.code == 'true' &&
       !(github.event_name == 'pull_request' &&
@@ -126,18 +140,19 @@ jobs:
 
   # Check estable para la protección de main: éxito si ningún job necesario falló.
   ci-ok:
-    needs: [changes, quality, docker]
+    needs: [changes, version, quality, docker]
     if: always()
     runs-on: ubuntu-latest
     steps:
       - name: Comprobar resultados
         env:
           CHANGES: ${{ needs.changes.result }}
+          VERSION: ${{ needs.version.result }}
           QUALITY: ${{ needs.quality.result }}
           DOCKER: ${{ needs.docker.result }}
         run: |
-          echo "changes=$CHANGES quality=$QUALITY docker=$DOCKER"
-          for result in "$CHANGES" "$QUALITY" "$DOCKER"; do
+          echo "changes=$CHANGES version=$VERSION quality=$QUALITY docker=$DOCKER"
+          for result in "$CHANGES" "$VERSION" "$QUALITY" "$DOCKER"; do
             if [[ "$result" == "failure" || "$result" == "cancelled" ]]; then
               echo "::error::Un job necesario terminó en $result"
               exit 1

@@ -1,7 +1,8 @@
 {
   "name": "tolocharadio",
-  "version": "0.55.1",
+  "version": "0.55.2",
   "private": true,
+  "type": "module",
   "description": "Reproductor de radio web personal con API interna",
   "workspaces": [
     "apps/*"
@@ -20,6 +21,8 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "verify": "npm run typecheck && npm run lint && npm test",
     "verify:full": "npm run verify && npm run build",
+    "version:set": "node scripts/version.js set",
+    "version:check": "node scripts/version.js check",
     "release:spec": "node scripts/bump.js minor",
     "release:fix": "node scripts/bump.js patch",
     "release:major": "node scripts/bump.js major"

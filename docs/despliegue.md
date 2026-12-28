@@ -4,7 +4,7 @@
 
 ## Imagen publicada en GHCR (recomendado)
 
-La imagen se publica automáticamente en GitHub Container Registry al crear un tag `v*` (ver [docs/desarrollo.md](desarrollo.md)). El release espera a que el CI del commit esté en verde, construye y escanea la imagen una sola vez y solo entonces la publica. Además del tag `latest`, cada imagen lleva su versión (`0.28.0`) y `node<versión>` con el Node con el que se construyó (por ejemplo, `node22.23.4`). `latest` solo se mueve al publicar una release o al reconstruir la última release con una base Node/Alpine nueva; nunca desde `main`. El `docker-compose.yml` del repo ya apunta a ella:
+La imagen se publica automáticamente en GitHub Container Registry al fusionar en `main` (ver [docs/desarrollo.md](desarrollo.md)). El workflow `publish` espera a que el CI del commit esté en verde, construye y escanea la imagen una sola vez y solo entonces la publica, creando además el tag `vX.Y.Z` y la release de GitHub. Además del tag `latest`, cada imagen lleva su versión (`0.55.2`) y `node<versión>` con el Node con el que se construyó (por ejemplo, `node26.14.0`). `latest` solo se mueve al publicar en `main` o al reconstruir la última release con una base Node/Alpine nueva; nunca desde `dev`. El `docker-compose.yml` del repo ya apunta a ella:
 
 ```bash
 docker compose pull

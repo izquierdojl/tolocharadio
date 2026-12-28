@@ -1,13 +1,10 @@
 name: desktop
 
 on:
-  push:
-    tags:
-      - "v*"
   workflow_dispatch:
     inputs:
       tag:
-        description: "Tag existente (por ejemplo v0.28.0)"
+        description: "Tag existente (por ejemplo v0.55.2)"
         required: true
         type: string
       force:
@@ -25,10 +22,9 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # El desktop se compila para todos los tags, salvo que no haya cambios en
-  # apps/desktop desde la release anterior. El diff se calcula contra el padre
-  # del commit de release para no contar el bump de versiones de tauri.conf y
-  # Cargo.toml.
+  # publish lanza este workflow tras crear el tag. El desktop se compila si
+  # cambió apps/desktop desde el tag anterior, ignorando los cambios que solo
+  # suben el número de versión en package.json, tauri.conf, Cargo.toml y Cargo.lock.
   preflight:
     name: Comprobar main, CI y cambios de desktop
     runs-on: ubuntu-latest
@@ -64,11 +60,32 @@ jobs:
               RUN=true
             else
               PREV="$(git describe --tags --abbrev=0 "${TAG}^" 2>/dev/null || true)"
-              SCOPE="${TAG}^"
               if [[ -z "$PREV" ]]; then
                 RUN=true
-              elif git diff --name-only "$PREV" "$SCOPE" -- apps/desktop | grep -q .; then
-                RUN=true
+              else
+                # Primero, cualquier cambio en apps/desktop que no sea uno de
+                # los archivos donde el bump solo reescribe la versión.
+                OTHER="$(git diff --name-only "$PREV" "$TAG" -- apps/desktop \
+                  | grep -vE '^(apps/desktop/package\.json|apps/desktop/src-tauri/(tauri\.conf\.json|Cargo\.toml|Cargo\.lock))$' || true)"
+                if [[ -n "$OTHER" ]]; then
+                  RUN=true
+                else
+                  # En esos archivos, ignorar las líneas de versión del bump.
+                  for FILE in \
+                    apps/desktop/package.json \
+                    apps/desktop/src-tauri/tauri.conf.json \
+                    apps/desktop/src-tauri/Cargo.toml \
+                    apps/desktop/src-tauri/Cargo.lock; do
+                    git diff --quiet "$PREV" "$TAG" -- "$FILE" && continue
+                    if git diff -U0 "$PREV" "$TAG" -- "$FILE" \
+                      | grep -E '^[+-][^+-]' \
+                      | grep -vE '^[+-][[:space:]]*("version"[[:space:]]*:|version[[:space:]]*=|version = "[0-9]+\.[0-9]+\.[0-9]+")' \
+                      | grep -q .; then
+                      RUN=true
+                      break
+                    fi
+                  done
+                fi
               fi
             fi
           fi
