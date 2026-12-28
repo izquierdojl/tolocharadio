@@ -25,7 +25,7 @@
     "cors": "^2.8.6",
     "drizzle-orm": "^0.45.4",
     "express": "^5.3.0",
-    "fast-xml-parser": "^5.12.1",
+    "fast-xml-parser": "^5.12.2",
     "jose": "^6.3.1",
     "swagger-ui-dist": "^5.36.0",
     "zod": "^4.6.7"
