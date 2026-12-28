@@ -66,21 +66,24 @@ npx tauri signer generate -- -w ~/.tauri/tolocharadio.key
 - Si se pierde la clave privada no se podrán publicar actualizaciones para las
   instalaciones existentes; guárdala en un lugar seguro.
 
-## Integración continua y publicación (GitHub)
+## Ramas e integración continua (GitHub)
 
-- **`ci`**: en `push` a `main` y en `pull_request` ejecuta `npm ci`, `npm audit --omit=dev --audit-level=high`, `npm run verify` (typecheck + lint + tests de API y web) y `npm run build`. La imagen Docker solo se construye, prueba y escanea en PRs que tocan `Dockerfile`, `docker-entrypoint.sh`, `.dockerignore` o `package-lock.json`; no se publica nada desde integración. Los PR cancelan ejecuciones antiguas del mismo PR; los pushes a `main` no se cancelan para no romper el gate de release.
+`dev` es la rama de integración y la predeterminada: recibe directos los cambios pequeños y por PR los de ramas o worktrees cuando son más complejos. `main` es producción: solo recibe PR desde `dev` (o el commit/tag de release del administrador) y es la única que publica imágenes. El CI y el release están gateados.
+
+- **`ci`**: en `push` a `dev`/`main` y en `pull_request` a `dev`/`main`. `changes` detecta si el cambio toca código o Docker; `quality` ejecuta `npm ci`, `npm audit --omit=dev --audit-level=high`, `npm run verify` (typecheck + lint + tests de API y web) y `npm run build` cuando hay código, y se salta en PR `dev→main` porque el mismo SHA ya se validó en `dev`; `docker` construye, prueba y escanea la imagen solo en PRs que tocan archivos que afectan a la imagen; `ci-ok` agrega los resultados y es el check requerido en `main`. No se publica nada desde integración. La concurrencia cancela ejecuciones antiguas en PR y `dev`; en `main` nunca cancela para no romper el gate de release.
 - **`release`**: al crear un tag `v*` **sobre `main`** espera a que el check `quality` del commit esté en verde, construye **una sola vez** la imagen, la escanea con Trivy y le hace smoke test (`/api/v1/health` y servido de la web) **antes** de publicarla en GHCR con tags semVer (`X.Y.Z`), `latest` y `node<versión de Node>`. Si el CI falla o el tag no está en `main`, no publica. Los tags de ramas sin fusionar no publican nada.
 - **`desktop`**: se dispara con el tag y compila el cliente de escritorio en Linux y Windows publicando instaladores y `latest.json` (updater) como assets. Solo se ejecuta si `apps/desktop` cambió desde la release anterior (el diff ignora el bump de versiones); se puede forzar con `workflow_dispatch` (`force=true`). Requiere los secretos del updater.
 - **`node-image`**: mantiene al día la base Node/Alpine de **la última release**. Se ejecuta al cambiar `.nvmrc` o el propio workflow, a diario y manualmente. Compara el último parche `26.x` de `nodejs.org/dist/index.json` y el digest de `node:26-alpine` con los labels de `:latest`; si cambia, reconstruye el tag de la última release (nunca `main`) y republica `:latest` y `:node<versión>`. Se puede lanzar a mano (`gh workflow run node-image.yml --ref main`) y forzar con `-f force=true`.
 - **`security`**: cada día escanea `:latest` con Trivy y sube los resultados `HIGH`/`CRITICAL` a code scanning (SARIF), y audita los crates Rust del cliente de escritorio con `cargo audit`.
-- **Dependabot** (`.github/dependabot.yml`): abre PRs semanales para npm (grupos de producción y desarrollo con parches y menores) y GitHub Actions, y mensuales para los crates de `apps/desktop/src-tauri`. Las alertas y actualizaciones de seguridad están activadas en el repositorio.
-- **Protección de `main`**: requiere PR y los checks `quality` y `docker` de `ci` (sin aprobaciones obligatorias). `docker` se salta en PRs que no tocan la imagen y un check skipped cuenta como correcto. `enforce_admins=false` permite al administrador empujar el commit/tag de release. El auto-merge está habilitado a nivel de repositorio y es seguro: `gh pr merge <n> --auto --squash` espera a los checks requeridos; no hay workflow que fusione directamente.
+- **Dependabot** (`.github/dependabot.yml`): abre PRs semanales contra `dev` (rama predeterminada) para npm (grupos de producción y desarrollo con parches y menores) y GitHub Actions, y mensuales para los crates de `apps/desktop/src-tauri`. Las alertas y actualizaciones de seguridad están activadas en el repositorio y también van a `dev`.
+- **Auto-merge** (`.github/workflows/dependabot-auto-merge.yml`): fusiona en `dev` los PRs minor/patch de npm y GitHub Actions cuando todos los checks están en verde. Espera explícitamente al CI y fusiona con `--squash --match-head-commit`; no usa `gh pr merge --auto` porque `dev` no tiene checks requeridos. Las actualizaciones major y los crates Rust se revisan a mano.
+- **Protección de `main`**: requiere PR y el check `ci-ok` de `ci` (sin aprobaciones obligatorias); `ci-ok` agrega `changes`, `quality` y `docker`, y un check skipped cuenta como correcto. `enforce_admins=false` permite al administrador empujar el commit/tag de release.
 
 ### Carriles de trabajo
 
-- **Cambio pequeño** (pocos archivos, sin dependencias, Dockerfile, migraciones ni desktop): `npm run verify`, push directo a `main` y CI en segundo plano. No hace falta PR.
-- **Cambio grande** (desktop, dependencias, Dockerfile, esquema o varias áreas): rama + PR; el PR ejecuta `quality` y, si toca la imagen, `docker`/Trivy. Merge squash.
-- El flujo OpenSpec de archivo/versionado no cambia: cada change archivado genera su versión y su release, como antes.
+- **Cambio pequeño** (pocos archivos, sin dependencias, Dockerfile, migraciones ni desktop): `npm run verify`, push directo a `dev` y CI en segundo plano. No hace falta PR.
+- **Cambio grande** (desktop, dependencias, Dockerfile, esquema o varias áreas): rama/worktree + PR a `dev`; el PR ejecuta `quality` y, si toca la imagen, `docker`/Trivy. Merge squash.
+- **Release**: PR de `dev` a `main`, y ya en `main`, bump de versión y tag. El flujo OpenSpec de archivo/versionado no cambia: cada change archivado genera su versión y su release, como antes.
 
 ### Retención de imágenes
 
@@ -90,7 +93,7 @@ La imagen acepta `--build-arg NODE_VERSION=<x.y.z>` para fijar la versión exact
 
 ## Versionado automático
 
-La versión sube **sola al archivar una especificación** (flujo OpenSpec): al finalizar el archivo de un change, se **fusiona la rama feature a `main`** y, ya en `main`, se ejecuta `node scripts/bump.js minor`. El script sincroniza la versión en la raíz, en todos los workspaces (incluido el cliente de escritorio, también en `src-tauri/tauri.conf.json` y `src-tauri/Cargo.toml`), crea el commit `chore: release vX.Y.Z` y el tag `vX.Y.Z`. Tras `git push origin main`, esperar a que el CI del commit esté en verde y ejecutar `git push origin --tags`: el tag dispara `release` → GHCR, y `desktop` publica instaladores solo si cambió `apps/desktop`. Las releases **solo se publican desde `main`**: el workflow ignora los tags que no apunten a un commit fusionado o cuyo CI no esté verde (guard `preflight`), así que nunca se etiqueta desde una rama feature.
+La versión sube **sola al archivar una especificación** (flujo OpenSpec): al finalizar el archivo de un change, se **fusiona la rama de trabajo a `dev`**; cuando toca liberar, se fusiona `dev` en `main` mediante PR y, ya en `main`, se ejecuta `node scripts/bump.js minor`. El script sincroniza la versión en la raíz, en todos los workspaces (incluido el cliente de escritorio, también en `src-tauri/tauri.conf.json` y `src-tauri/Cargo.toml`), crea el commit `chore: release vX.Y.Z` y el tag `vX.Y.Z`. Tras `git push origin main`, esperar a que el CI del commit esté en verde y ejecutar `git push origin --tags`: el tag dispara `release` → GHCR, y `desktop` publica instaladores solo si cambió `apps/desktop`. Las releases **solo se publican desde `main`**: el workflow ignora los tags que no apunten a un commit fusionado o cuyo CI no esté verde (guard `preflight`), así que nunca se etiqueta desde `dev` ni desde una rama de trabajo. Después de la release, fusiona `main` de vuelta en `dev` para que `dev` tenga el commit de versión.
 
 Regla semver mientras la versión principal sea `0`:
 
@@ -107,7 +110,7 @@ npm run release:spec   # minor (0.1.0 -> 0.2.0)
 npm run release:fix    # patch (0.1.0 -> 0.1.1)
 npm run release:major  # major (0.1.0 -> 1.0.0)
 git push origin main
-# esperar a que el CI del commit de release esté en verde
+# esperar a que el check ci-ok del commit de release esté en verde
 git push origin --tags
 ```
 

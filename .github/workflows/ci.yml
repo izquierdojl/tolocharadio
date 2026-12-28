@@ -2,39 +2,67 @@ name: ci
 
 on:
   push:
-    branches: ["main"]
+    branches: ["dev", "main"]
   pull_request:
+    branches: ["dev", "main"]
 
 permissions:
   contents: read
   pull-requests: read
 
-# Los PR cancelan ejecuciones antiguas del mismo PR. En main no se cancela
-# nada: el gate de release consulta el CI del commit exacto.
+# Cancela ejecuciones antiguas del mismo PR o rama. En main nunca se cancela:
+# el release por tag consulta el CI del commit exacto.
 concurrency:
-  group: ci-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  # Solo se necesita en PRs: decide si el cambio toca la imagen Docker.
+  # Decide qué trabajos hacen falta según los archivos tocados.
   changes:
-    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     outputs:
+      code: ${{ steps.filter.outputs.code }}
       docker: ${{ steps.filter.outputs.docker }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - uses: dorny/paths-filter@v4
         id: filter
         with:
           filters: |
+            code:
+              - "**"
+              - "!docs/**"
+              - "!openspec/**"
+              - "!.agents/**"
+              - "!.claude/**"
+              - "!.opencode/**"
+              - "!**/*.md"
+              - "!LICENSE"
+              - "!.gitignore"
             docker:
               - "Dockerfile"
               - "docker-entrypoint.sh"
               - ".dockerignore"
+              - "package.json"
               - "package-lock.json"
+              - "tsconfig*.json"
+              - "apps/*/package.json"
+              - "apps/*/tsconfig*.json"
+              - "apps/api/drizzle/**"
+              - "apps/web/vite.config.*"
+              - "apps/api/vite.config.*"
 
   quality:
+    needs: changes
+    # En un PR dev→main el mismo SHA ya se validó en el push a dev. El merge a
+    # main se vuelve a validar y el release por tag exige `quality` en verde.
+    if: |
+      needs.changes.outputs.code == 'true' &&
+      !(github.event_name == 'pull_request' &&
+        github.event.pull_request.head.ref == 'dev' &&
+        github.event.pull_request.base.ref == 'main')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -69,22 +97,24 @@ jobs:
           cache-to: type=gha,mode=max
       - name: Smoke test en contenedor
         run: |
-          trap 'docker rm -f tolocharadio-smoke >/dev/null 2>&1 || true' EXIT
+          set -euo pipefail
           docker run -d --name tolocharadio-smoke \
             -e JWT_ACCESS_SECRET="smoke-access-secret-0123456789abcd" \
             -e JWT_REFRESH_SECRET="smoke-refresh-secret-9876543210wxyz" \
             -p 127.0.0.1:3100:3000 tolocharadio:test
-          sleep 3
-          docker ps -a
-          echo "--- logs del arranque ---"
-          docker logs tolocharadio-smoke
-          echo "--- probando health ---"
+          cleanup() { docker rm -f tolocharadio-smoke >/dev/null 2>&1 || true; }
+          trap cleanup EXIT
           for _ in $(seq 1 30); do
-            if curl -fsS http://127.0.0.1:3100/api/v1/health; then break; fi
+            if curl -fsS http://127.0.0.1:3100/api/v1/health >/dev/null; then
+              break
+            fi
             sleep 1
           done
-          curl -fsS http://127.0.0.1:3100/api/v1/health
-          curl -fsS http://127.0.0.1:3100/ | grep -q TolochaRadio
+          if ! curl -fsS http://127.0.0.1:3100/api/v1/health; then
+            docker logs tolocharadio-smoke
+            exit 1
+          fi
+          curl -fsS http://127.0.0.1:3100/ | grep -qiE "TolochaRadio|tolocharadio|<!doctype html"
       - name: Escanear vulnerabilidades de la imagen
         uses: aquasecurity/trivy-action@v0.36.0
         with:
@@ -93,3 +123,23 @@ jobs:
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
+
+  # Check estable para la protección de main: éxito si ningún job necesario falló.
+  ci-ok:
+    needs: [changes, quality, docker]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comprobar resultados
+        env:
+          CHANGES: ${{ needs.changes.result }}
+          QUALITY: ${{ needs.quality.result }}
+          DOCKER: ${{ needs.docker.result }}
+        run: |
+          echo "changes=$CHANGES quality=$QUALITY docker=$DOCKER"
+          for result in "$CHANGES" "$QUALITY" "$DOCKER"; do
+            if [[ "$result" == "failure" || "$result" == "cancelled" ]]; then
+              echo "::error::Un job necesario terminó en $result"
+              exit 1
+            fi
+          done

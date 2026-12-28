@@ -74,4 +74,4 @@ execSync(`git add ${changed.join(" ")}`, { cwd: REPO_ROOT, stdio: "inherit" });
 execSync(`git commit -m "chore: release v${version}"`, { cwd: REPO_ROOT, stdio: "inherit" });
 execSync(`git tag "v${version}"`, { cwd: REPO_ROOT, stdio: "inherit" });
 console.log(`Release local creado: commit + tag v${version}`);
-console.log("Publica con: git push origin <rama> && git push origin --tags");
+console.log("Publica con: git push origin main && git push origin --tags");

@@ -1,9 +1,11 @@
 version: 2
 
+# Actualizaciones semanales de dependencias. Los PR van a `dev`, la rama
+# predeterminada de integración (incluidas las alertas y actualizaciones de
+# seguridad). Las minor/patch de npm y GitHub Actions las fusiona el workflow
+# dependabot-auto-merge cuando la CI está en verde; las major se revisan a mano.
 updates:
-  # Dependencias npm (raíz + workspaces). Las actualizaciones minor/patch de
-  # npm y de GitHub Actions activan el auto-merge (workflow dependabot-automerge)
-  # y se fusionan cuando pasa CI; las versiones mayores se revisan a mano.
+  # Dependencias npm (raíz + workspaces).
   - package-ecosystem: "npm"
     directory: "/"
     schedule:
