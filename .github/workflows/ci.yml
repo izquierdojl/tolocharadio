@@ -30,6 +30,9 @@ jobs:
       - uses: dorny/paths-filter@v4
         id: filter
         with:
+          # En push hay que comparar contra el commit anterior; si no, la acción
+          # compara con la rama predeterminada (dev) y un merge en main sale vacío.
+          base: ${{ github.event_name == 'push' && github.event.before || github.event.pull_request.base.sha }}
           filters: |
             code:
               - "**"
