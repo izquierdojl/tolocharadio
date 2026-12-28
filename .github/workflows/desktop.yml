@@ -102,10 +102,10 @@ jobs:
           REPO: ${{ github.repository }}
           SHA: ${{ steps.check.outputs.sha }}
         run: |
-          echo "Esperando el check 'quality' para $SHA..."
+          echo "Esperando el check 'ci-ok' para $SHA..."
           for i in $(seq 1 60); do
             if ! RESULT="$(gh api "repos/$REPO/commits/$SHA/check-runs?per_page=100" \
-              --jq '[.check_runs[] | select(.name == "quality")] | sort_by(.started_at) | last | "\(.status // "") \(.conclusion // "")"' 2>/dev/null)"; then
+              --jq '[.check_runs[] | select(.name == "ci-ok")] | sort_by(.started_at) | last | "\(.status // "") \(.conclusion // "")"' 2>/dev/null)"; then
               RESULT="error"
             fi
             echo "Intento $i: ${RESULT:-sin datos}"
