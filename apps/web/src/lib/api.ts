@@ -14,8 +14,11 @@ import type {
   PodcastQueue,
   PodcastQueueCurrent,
   PodcastSearchResult,
+  PodcastShare,
   PodcastSummary,
   PublicConfig,
+  SharedContent,
+  SharedEpisodePage,
   Station,
   StringListPage,
   Suggestion,
@@ -486,4 +489,33 @@ export function reorderPodcastList(
 
 export function playPodcastList(listId: number): Promise<{ queue: PodcastQueue }> {
   return api.post<{ queue: PodcastQueue }>(`/podcasts/lists/${listId}/play`);
+}
+
+export type PodcastShareTarget = { episodeId: number } | { podcastId: number };
+
+export function createPodcastShare(
+  target: PodcastShareTarget,
+  expiresInDays: number,
+): Promise<{ share: PodcastShare; token: string; path: string }> {
+  return api.post("/podcasts/shares", { ...target, expiresInDays });
+}
+
+export function fetchPodcastShares(): Promise<{ items: PodcastShare[] }> {
+  return api.get("/podcasts/shares");
+}
+
+export function revokePodcastShare(shareId: number): Promise<{ ok: true }> {
+  return api.delete(`/podcasts/shares/${shareId}`);
+}
+
+export function fetchSharedContent(token: string): Promise<SharedContent> {
+  return api.get(`/shares/${encodeURIComponent(token)}`);
+}
+
+export function fetchSharedEpisodes(token: string, offset: number): Promise<SharedEpisodePage> {
+  return api.get(`/shares/${encodeURIComponent(token)}/episodes?offset=${offset}&limit=20`);
+}
+
+export function sharedStreamUrl(token: string, episodeId: number): string {
+  return `${API_PREFIX}/shares/${encodeURIComponent(token)}/episodes/${episodeId}/stream`;
 }

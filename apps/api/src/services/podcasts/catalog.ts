@@ -1,10 +1,11 @@
-import { and, asc, count, desc, eq, gt, isNull, notInArray, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gt, isNotNull, isNull, notInArray, sql } from "drizzle-orm";
 import type { Config } from "../../config/env.js";
 import type { DB } from "../../db/client.js";
 import {
   podcastEpisodes,
   podcastProgress,
   podcasts,
+  podcastShares,
   podcastSubscriptions,
 } from "../../db/schema.js";
 import { badRequest, notFound } from "../../errors.js";
@@ -420,6 +421,19 @@ export class PodcastCatalogService {
         // Tabla aún no creada en migraciones tempranas
       }
     }
+
+    const sharedRows = tx
+      .select({ episodeId: podcastShares.episodeId })
+      .from(podcastShares)
+      .where(
+        and(
+          eq(podcastShares.podcastId, podcastId),
+          isNotNull(podcastShares.episodeId),
+          gt(podcastShares.expiresAt, this.now()),
+        ),
+      )
+      .all();
+    for (const row of sharedRows) protectedIds.add(Number(row.episodeId));
 
     for (const candidateId of candidates) {
       if (protectedIds.has(candidateId)) continue;

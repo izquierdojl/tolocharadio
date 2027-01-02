@@ -71,3 +71,4 @@ npm run db:migrate    # aplica las migraciones pendientes
 | `STATS_FLUSH_INTERVAL_MS` | `30000` | Intervalo de volcado del tiempo de escucha en memoria (ms) |
 | `STATS_PULSE_CAP_MS` | `15000` | Tope de tiempo acreditado entre dos pulsos consecutivos (ms) |
 | `STATS_HLS_IDLE_MS` | `60000` | Inactividad máxima en HLS antes de cerrar una escucha (ms) |
+| `PODCAST_SHARING_ENABLED` | `true` | Permite crear enlaces públicos a episodios y podcasts; `false` desactiva también los ya creados |

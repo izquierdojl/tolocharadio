@@ -106,6 +106,7 @@ describe("GET /api/v1/config", () => {
           podcastSmartLists: false,
           podcastStats: false,
           podcastDownloads: false,
+          podcastSharing: false,
         },
         limits: {
           podcastQueueMax: 200,
@@ -115,6 +116,9 @@ describe("GET /api/v1/config", () => {
           podcastFeedMaxBytes: 5_242_880,
           podcastEpisodesPageSize: 50,
           podcastOpmlMaxFeeds: 200,
+          podcastSharesMax: 100,
+          podcastShareDefaultDays: 30,
+          podcastShareMaxDays: 365,
         },
         auth: {
           accessTokenTtlSec: 900,
@@ -147,7 +151,19 @@ describe("GET /api/v1/config", () => {
         podcastSmartLists: true,
         podcastStats: true,
         podcastDownloads: true,
+        podcastSharing: true,
       });
+    } finally {
+      srv.db.sqlite.close();
+    }
+  });
+
+  it("anuncia los enlaces compartidos desactivados por el administrador", async () => {
+    const srv = setupServer({ PODCAST_SHARING_ENABLED: "false" });
+    try {
+      const res = await request(srv.app).get("/api/v1/config").expect(200);
+      expect(res.body.features.podcasts).toBe(true);
+      expect(res.body.features.podcastSharing).toBe(false);
     } finally {
       srv.db.sqlite.close();
     }

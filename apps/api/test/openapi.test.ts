@@ -73,6 +73,11 @@ describe("OpenAPI spec", () => {
       "/podcasts/lists/{listId}/items/{episodeId}",
       "/podcasts/lists/{listId}/order",
       "/podcasts/lists/{listId}/play",
+      "/podcasts/shares",
+      "/podcasts/shares/{shareId}",
+      "/shares/{token}",
+      "/shares/{token}/episodes",
+      "/shares/{token}/episodes/{episodeId}/stream",
     ];
     for (const path of expected) {
       expect(spec.paths).toHaveProperty(path);
@@ -212,5 +217,22 @@ describe("OpenAPI spec", () => {
     );
     expect(path.get?.responses?.["200"]?.headers).toHaveProperty("Content-Disposition");
     expect(path.get?.responses?.["206"]?.headers).toHaveProperty("Content-Disposition");
+  });
+
+  it("documenta la gestión de enlaces con sesión y su consumo sin ella", () => {
+    for (const [path, operations] of Object.entries(spec.paths)) {
+      const expected = path.startsWith("/podcasts/shares") ? 1 : path.startsWith("/shares") ? 0 : null;
+      if (expected === null) continue;
+      for (const operation of Object.values(operations) as Array<{ security?: unknown[] }>) {
+        expect(operation.security).toHaveLength(expected);
+      }
+    }
+    for (const schema of ["PodcastShare", "SharedContent", "SharedEpisode"]) {
+      expect(spec.components).toHaveProperty(`schemas.${schema}`);
+    }
+    const config = JSON.stringify(spec.paths["/config"]);
+    for (const field of ["podcastSharing", "podcastSharesMax", "podcastShareDefaultDays", "podcastShareMaxDays"]) {
+      expect(config).toContain(field);
+    }
   });
 });

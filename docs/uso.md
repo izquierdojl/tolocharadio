@@ -57,6 +57,17 @@ El **título** de un episodio en cualquier lista y la **tarjeta** abren una fich
 
 Cuando el servidor publica la capacidad de descarga, cada fila y la ficha muestran un botón para guardar el archivo original. La descarga la gestiona el navegador o el escritorio, con el nombre `tolocharadio_<título del episodio>` que envía el servidor; la aplicación no mantiene una biblioteca offline ni reproduce sin conexión. Si el archivo ya no está disponible en el origen, se muestra un aviso de error.
 
+### Compartir un episodio o un podcast
+
+**Compartir**, en la ficha de un episodio o de un podcast, crea un enlace que cualquiera puede abrir sin cuenta. Solo da acceso a ese episodio, o a ese podcast y sus episodios, y no muestra quién lo comparte.
+
+- El enlace caduca siempre: a los 30 días, o a 1, 7 o 90 si lo eliges al crearlo.
+- Si el episodio está en el reproductor, puedes hacer que empiece en el momento actual.
+- El enlace completo solo se muestra al crearlo. Si lo pierdes, crea otro.
+- En el **perfil** están tus enlaces activos y puedes retirarlos; dejan de funcionar al momento.
+
+Quien reciba el enlace puede reenviarlo. Para que funcione fuera de tu red, el servidor debe ser accesible desde internet, y conviene que sea por HTTPS.
+
 Al terminar un episodio se marca como completado, se retira de la cola y suena automáticamente el siguiente desde su posición guardada. Las teclas multimedia **Siguiente** y **Anterior** controlan la cola: **Siguiente** manda el episodio saltado al final.
 
 ### Continuar en otro dispositivo

@@ -437,6 +437,72 @@ const podcastListSchema = {
   ],
 } as const;
 
+const podcastShareSchema = {
+  type: "object",
+  required: [
+    "id",
+    "kind",
+    "podcastId",
+    "podcastTitle",
+    "episodeId",
+    "episodeTitle",
+    "createdAt",
+    "expiresAt",
+  ],
+  properties: {
+    id: { type: "integer" },
+    kind: { type: "string", enum: ["episode", "podcast"] },
+    podcastId: { type: "integer" },
+    podcastTitle: { type: "string" },
+    episodeId: { type: ["integer", "null"], description: "Nulo en los enlaces de podcast" },
+    episodeTitle: { type: ["string", "null"] },
+    createdAt: { type: "integer" },
+    expiresAt: { type: "integer" },
+  },
+} as const;
+
+const sharedEpisodeSchema = {
+  type: "object",
+  required: ["id", "title", "explicit"],
+  properties: {
+    id: { type: "integer" },
+    title: { type: "string" },
+    description: { type: ["string", "null"] },
+    publishedAt: { type: ["integer", "null"] },
+    durationSec: { type: ["integer", "null"] },
+    imageUrl: { type: ["string", "null"] },
+    episodeNumber: { type: ["integer", "null"] },
+    seasonNumber: { type: ["integer", "null"] },
+    explicit: { type: "boolean" },
+  },
+} as const;
+
+const sharedContentSchema = {
+  type: "object",
+  required: ["kind", "expiresAt", "podcast", "episode"],
+  properties: {
+    kind: { type: "string", enum: ["episode", "podcast"] },
+    expiresAt: { type: "integer" },
+    podcast: {
+      type: "object",
+      required: ["id", "title", "categories", "episodeCount"],
+      properties: {
+        id: { type: "integer" },
+        title: { type: "string" },
+        author: { type: ["string", "null"] },
+        description: { type: ["string", "null"] },
+        imageUrl: { type: ["string", "null"] },
+        categories: { type: "array", items: { type: "string" } },
+        episodeCount: { type: "integer" },
+      },
+    },
+    episode: {
+      oneOf: [{ $ref: "#/components/schemas/SharedEpisode" }, { type: "null" }],
+      description: "Nulo en los enlaces de podcast",
+    },
+  },
+} as const;
+
 const podcastStatsSummarySchema = {
   type: "object",
   required: [
@@ -538,6 +604,7 @@ const errorResponses = {
     content: { "application/json": { schema: errorSchema } },
   },
   "422": { description: "Datos invalidos", content: { "application/json": { schema: errorSchema } } },
+  "429": { description: "Demasiadas transmisiones", content: { "application/json": { schema: errorSchema } } },
   "503": { description: "Servicio no disponible", content: { "application/json": { schema: errorSchema } } },
 } as const;
 
@@ -599,6 +666,161 @@ function listOperation(
     },
   };
 }
+
+const shareTokenParam = { name: "token", in: "path", required: true, schema: { type: "string" } } as const;
+
+function publicShareOperation(
+  summary: string,
+  responses: Record<string, unknown>,
+  errors: Array<keyof typeof errorResponses>,
+  extra: Record<string, unknown> = {},
+) {
+  return {
+    tags: ["Enlaces compartidos"],
+    summary,
+    security: [],
+    description:
+      "Publico. Errores: SHARE_NOT_FOUND (desconocido, caducado, retirado o fuera de alcance), SHARING_DISABLED, PODCASTS_DISABLED.",
+    parameters: [shareTokenParam],
+    ...extra,
+    responses: {
+      ...responses,
+      ...Object.fromEntries(
+        (["403", "404", ...errors] as const).map((status) => [status, errorResponses[status]]),
+      ),
+    },
+  };
+}
+
+const sharedStreamOperation = (summary: string) =>
+  publicShareOperation(
+    summary,
+    {
+      "200": { description: "Flujo completo de audio" },
+      "206": { description: "Contenido parcial (Range)" },
+      "416": { description: "Rango no satisfacible (Range Not Satisfiable)" },
+    },
+    ["400", "429", "503"],
+    {
+      parameters: [
+        shareTokenParam,
+        { name: "episodeId", in: "path", required: true, schema: { type: "integer" } },
+      ],
+    },
+  );
+
+const podcastSharePaths = {
+  "/podcasts/shares": {
+    get: listOperation(
+      "Enlaces compartidos vigentes del usuario",
+      { "200": wrapped("Enlaces", "items", { type: "array", items: { $ref: "#/components/schemas/PodcastShare" } }) },
+      [],
+    ),
+    post: listOperation(
+      "Crear un enlace publico a un episodio o a un podcast",
+      {
+        "201": {
+          description:
+            "Enlace creado. token y path solo se entregan aqui; antepon a path la URL del servidor y anade ?t=segundos para empezar en un momento",
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["share", "token", "path"],
+                properties: {
+                  share: { $ref: "#/components/schemas/PodcastShare" },
+                  token: { type: "string" },
+                  path: { type: "string", example: "/compartido/<token>" },
+                },
+              },
+            },
+          },
+        },
+      },
+      ["404", "409", "422"],
+      {
+        description:
+          "Indica episodeId o podcastId, pero no ambos. Errores: EPISODE_NOT_FOUND, PODCAST_NOT_FOUND, SHARE_LIMIT_REACHED, VALIDATION_ERROR, SHARING_DISABLED.",
+        requestBody: jsonBody([], {
+          episodeId: { type: "integer" },
+          podcastId: { type: "integer" },
+          expiresInDays: { type: "integer", minimum: 1, maximum: 365, default: 30 },
+        }),
+      },
+    ),
+  },
+  "/podcasts/shares/{shareId}": {
+    delete: listOperation(
+      "Retirar un enlace propio",
+      { "200": wrapped("Enlace retirado", "ok", { type: "boolean" }) },
+      ["400", "404"],
+      {
+        parameters: [
+          { name: "shareId", in: "path", required: true, schema: { type: "integer" } },
+        ],
+      },
+    ),
+  },
+  "/shares/{token}": {
+    get: publicShareOperation(
+      "Contenido de un enlace compartido",
+      {
+        "200": {
+          description: "Ficha publica del contenido",
+          content: { "application/json": { schema: { $ref: "#/components/schemas/SharedContent" } } },
+        },
+      },
+      [],
+    ),
+  },
+  "/shares/{token}/episodes": {
+    get: publicShareOperation(
+      "Episodios de un podcast compartido, del mas reciente al mas antiguo",
+      {
+        "200": {
+          description: "Pagina de episodios",
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                required: ["items", "pagination"],
+                properties: {
+                  items: { type: "array", items: { $ref: "#/components/schemas/SharedEpisode" } },
+                  pagination: {
+                    type: "object",
+                    required: ["offset", "limit", "hasMore"],
+                    properties: {
+                      offset: { type: "integer" },
+                      limit: { type: "integer" },
+                      hasMore: { type: "boolean" },
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      ["400"],
+      {
+        parameters: [
+          shareTokenParam,
+          { name: "offset", in: "query", required: false, schema: { type: "integer", default: 0 } },
+          {
+            name: "limit",
+            in: "query",
+            required: false,
+            schema: { type: "integer", default: 50, minimum: 1, maximum: 100 },
+          },
+        ],
+      },
+    ),
+  },
+  "/shares/{token}/episodes/{episodeId}/stream": {
+    get: sharedStreamOperation("Audio de un episodio compartido, siempre por el proxy"),
+    head: sharedStreamOperation("Cabeceras del audio de un episodio compartido"),
+  },
+};
 
 const podcastListPaths = {
   "/podcasts/lists": {
@@ -784,6 +1006,7 @@ export function buildOpenApi(): Record<string, unknown> {
                           "podcastSmartLists",
                           "podcastStats",
                           "podcastDownloads",
+                          "podcastSharing",
                         ],
                         properties: {
                           radio: { type: "boolean" },
@@ -799,6 +1022,7 @@ export function buildOpenApi(): Record<string, unknown> {
                           podcastSmartLists: { type: "boolean" },
                           podcastStats: { type: "boolean" },
                           podcastDownloads: { type: "boolean" },
+                          podcastSharing: { type: "boolean" },
                         },
                       },
                       limits: {
@@ -811,6 +1035,9 @@ export function buildOpenApi(): Record<string, unknown> {
                           "podcastFeedMaxBytes",
                           "podcastEpisodesPageSize",
                           "podcastOpmlMaxFeeds",
+                          "podcastSharesMax",
+                          "podcastShareDefaultDays",
+                          "podcastShareMaxDays",
                         ],
                         properties: {
                           podcastQueueMax: { type: "integer" },
@@ -820,6 +1047,9 @@ export function buildOpenApi(): Record<string, unknown> {
                           podcastFeedMaxBytes: { type: "integer" },
                           podcastEpisodesPageSize: { type: "integer" },
                           podcastOpmlMaxFeeds: { type: "integer" },
+                          podcastSharesMax: { type: "integer" },
+                          podcastShareDefaultDays: { type: "integer" },
+                          podcastShareMaxDays: { type: "integer" },
                         },
                       },
                       auth: {
@@ -2304,6 +2534,7 @@ export function buildOpenApi(): Record<string, unknown> {
         },
       },
       ...podcastListPaths,
+      ...podcastSharePaths,
       "/podcasts/favorites": {
         get: {
           tags: ["Podcasts"],
@@ -3069,6 +3300,9 @@ export function buildOpenApi(): Record<string, unknown> {
         PodcastEpisode: podcastEpisodeSchema,
         PodcastQueue: podcastQueueSchema,
         PodcastListSummary: podcastListSummarySchema,
+        PodcastShare: podcastShareSchema,
+        SharedContent: sharedContentSchema,
+        SharedEpisode: sharedEpisodeSchema,
         PodcastList: podcastListSchema,
         SmartListRules: smartListRulesSchema,
         PodcastListPreview: podcastListPreviewSchema,

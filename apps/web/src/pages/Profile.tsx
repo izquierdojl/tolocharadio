@@ -6,6 +6,8 @@ import { api, fetchPublicConfig } from "../lib/api.js";
 import { ConfirmDialog } from "../components/ConfirmDialog.js";
 import { PageHeader } from "../components/PageHeader.js";
 import { btnPrimary, btnSecondary, inputClass } from "../components/uiClasses.js";
+import { SharedLinksSection } from "../components/podcasts/SharedLinksSection.js";
+import { isPodcastSharingEnabled } from "../lib/podcastShare.js";
 import { StatsResetSection, type StatsResetTarget } from "../components/StatsResetSection.js";
 import { DEFAULT_PODCAST_VIEW_OPTIONS, DEFAULT_VIEW_OPTIONS } from "../lib/defaultView.js";
 import {
@@ -298,6 +300,8 @@ export function Profile() {
           Guardar
         </button>
       </form>
+
+      {isPodcastSharingEnabled(config) ? <SharedLinksSection /> : null}
 
       <StatsResetSection
         podcastsEnabled={podcastsEnabled}
