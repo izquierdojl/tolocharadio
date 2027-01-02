@@ -15,7 +15,9 @@ import { favoritesRouter } from "./routes/favorites.js";
 import { historyRouter } from "./routes/history.js";
 import { playbackRouter } from "./routes/playback.js";
 import { podcastListsRouter } from "./routes/podcastLists.js";
+import { podcastSharesRouter } from "./routes/podcastShares.js";
 import { podcastsRouter } from "./routes/podcasts.js";
+import { sharedPageHandler } from "./routes/sharedPage.js";
 import { stationsRouter } from "./routes/stations.js";
 import { statsRouter } from "./routes/stats.js";
 import { suggestionsRouter } from "./routes/suggestions.js";
@@ -91,6 +93,7 @@ export function createApp(ctx: AppContext): express.Express {
   app.use("/api/v1", statsRouter(ctx));
   app.use("/api/v1", playbackRouter(ctx));
   app.use("/api/v1", podcastListsRouter(ctx));
+  app.use("/api/v1", podcastSharesRouter(ctx));
   app.use("/api/v1", podcastsRouter(ctx));
 
   app.get("/api/v1/openapi.json", (req, res) => {
@@ -106,6 +109,7 @@ export function createApp(ctx: AppContext): express.Express {
   });
 
   if (ctx.config.staticDir) {
+    app.get("/compartido/:token", sharedPageHandler(ctx, ctx.config.staticDir));
     app.use(serveFrontend(ctx.config.staticDir));
   }
 

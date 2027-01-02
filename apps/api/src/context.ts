@@ -20,6 +20,7 @@ import type { PodcastListsService } from "./services/podcasts/lists.js";
 import type { PodcastProgressService } from "./services/podcasts/progress.js";
 import type { PodcastQueueService } from "./services/podcasts/queue.js";
 import type { PodcastRefreshService } from "./services/podcasts/refreshScheduler.js";
+import type { PodcastSharesService } from "./services/podcasts/shares.js";
 import type { PodcastStatsService } from "./services/podcasts/stats.js";
 import type { PodcastSubscriptionsService } from "./services/podcasts/subscriptions.js";
 import type { StationsService } from "./services/stations.js";
@@ -58,6 +59,7 @@ export interface AppContext {
   podcastFavorites: PodcastFavoritesService;
   podcastLists: PodcastListsService;
   podcastStats: PodcastStatsService;
+  podcastShares: PodcastSharesService;
 }
 
 export function toPublicUser(user: UserIdentity): PublicUser {

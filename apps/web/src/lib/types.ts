@@ -99,6 +99,7 @@ export interface PublicConfigFeatures {
   podcastSmartLists: boolean;
   podcastStats: boolean;
   podcastDownloads: boolean;
+  podcastSharing?: boolean;
 }
 
 export interface PublicConfigLimits {
@@ -167,6 +168,36 @@ export interface PodcastEpisode {
   explicit: boolean;
   progress: PodcastEpisodeProgress | null;
   isFavorite?: boolean;
+}
+
+export interface PodcastShare {
+  id: number;
+  kind: "episode" | "podcast";
+  podcastId: number;
+  podcastTitle: string;
+  episodeId: number | null;
+  episodeTitle: string | null;
+  createdAt: number;
+  expiresAt: number;
+}
+
+export type SharedPodcast = Pick<
+  PodcastSummary,
+  "id" | "title" | "author" | "description" | "imageUrl" | "categories" | "episodeCount"
+>;
+
+export type SharedEpisode = Omit<PodcastEpisode, "podcastId" | "progress" | "isFavorite">;
+
+export interface SharedContent {
+  kind: "episode" | "podcast";
+  expiresAt: number;
+  podcast: SharedPodcast;
+  episode: SharedEpisode | null;
+}
+
+export interface SharedEpisodePage {
+  items: SharedEpisode[];
+  pagination: { offset: number; limit: number; hasMore: boolean };
 }
 
 export type PodcastUpdateFrequency =

@@ -38,6 +38,7 @@ export function configRouter(ctx: AppContext): Router {
         podcastSmartLists: config.podcastsEnabled,
         podcastStats: config.podcastsEnabled,
         podcastDownloads: config.podcastsEnabled,
+        podcastSharing: config.podcastSharingEnabled,
       },
       limits: {
         podcastQueueMax: config.podcastQueueMax,
@@ -47,6 +48,9 @@ export function configRouter(ctx: AppContext): Router {
         podcastFeedMaxBytes: config.podcastFeedMaxBytes,
         podcastEpisodesPageSize: config.podcastEpisodesPageSize,
         podcastOpmlMaxFeeds: config.podcastOpmlMaxFeeds,
+        podcastSharesMax: config.podcastSharesMax,
+        podcastShareDefaultDays: config.podcastShareDefaultDays,
+        podcastShareMaxDays: config.podcastShareMaxDays,
       },
       auth: {
         accessTokenTtlSec: Math.round(config.jwtAccessTtlMs / 1000),

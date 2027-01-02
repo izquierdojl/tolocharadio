@@ -76,10 +76,18 @@ Resumen de endpoints (todos bajo `/api/v1`):
 | `GET` | `/podcasts/stats/categories` | autenticado | Tiempo por categoría (`limit`) |
 | `GET` | `/podcasts/stats/recent` | autenticado | Sesiones de escucha recientes (`limit`) |
 | `DELETE` | `/podcasts/stats` | autenticado | Reinicia las estadísticas de podcasts del usuario |
+| `GET` | `/podcasts/shares` | autenticado | Enlaces compartidos vigentes del usuario |
+| `POST` | `/podcasts/shares` | autenticado | Crea un enlace público (`episodeId` o `podcastId`, `expiresInDays` 1–365) |
+| `DELETE` | `/podcasts/shares/:shareId` | autenticado | Retira un enlace propio |
+| `GET` | `/shares/:token` | enlace | Ficha pública del contenido compartido |
+| `GET` | `/shares/:token/episodes` | enlace | Episodios de un podcast compartido (offset, limit) |
+| `GET` | `/shares/:token/episodes/:episodeId/stream` | enlace | Audio compartido, siempre por el proxy (`Range`, `206`/`416`) |
 
 `DELETE /stats/me` borra los agregados y las sesiones de radio del usuario; no afecta a su historial, favoritos ni emisoras personalizadas. `DELETE /podcasts/stats` reinicia las estadísticas de podcasts y deja de contabilizar las sesiones anteriores; no afecta a suscripciones, favoritos, cola, descargas ni progreso de episodios. Ambos endpoints son independientes y responden `{ "ok": true }`.
 
 `DELETE /podcasts/queue?keepEpisodeId=42` vacía los episodios pendientes y conserva el episodio 42 en la primera posición; sin el parámetro, vacía la cola completa. En ambos casos incrementa `revision` y no detiene la reproducción en curso. Los episodios devueltos por `GET /podcasts/queue` y el resumen de la portada incluyen `isFavorite`, de modo que el cliente pinta el estado del favorito sin peticiones adicionales.
+
+`POST /podcasts/shares` devuelve `token` y `path` una única vez. El cliente antepone a `path` la URL del servidor y puede añadir `?t=segundos`. Un enlace desconocido, caducado, retirado o usado fuera de su alcance responde siempre `404 SHARE_NOT_FOUND`; con más de 10 transmisiones simultáneas, `429 SHARE_BUSY`. `features.podcastSharing` de `GET /config` indica si la función está disponible.
 
 `GET /podcasts/episodes/:episodeId/download` descarga siempre el archivo original a través del proxy, aunque `PODCAST_STREAM_MODE=redirect`, para poder fijar `Content-Disposition: attachment` y un nombre `tolocharadio_<título del episodio>` saneado. La firma de descarga usa un contexto HMAC distinto al de reproducción: un token de reproducción no sirve para descargar y viceversa. `features.podcastDownloads` de `GET /config` indica si la función está disponible.
 

@@ -41,6 +41,7 @@ const EnvSchema = z
     PODCAST_FEED_MAX_BYTES: z.coerce.number().int().positive().default(5_242_880),
     PODCAST_REFRESH_INTERVAL_MS: z.coerce.number().int().positive().default(900_000),
     PODCAST_PLAYBACK_TOKEN_TTL: z.string().min(1).default("6h"),
+    PODCAST_SHARING_ENABLED: stringBoolean,
     PODCAST_STATS_RETENTION_DAYS: z.coerce.number().int().positive().default(730),
     PODCASTINDEX_API_KEY: z.string().optional(),
     PODCASTINDEX_API_SECRET: z.string().optional(),
@@ -99,6 +100,12 @@ export interface Config {
   podcastPlaybackTokenTtl: string;
   podcastPlaybackTokenTtlMs: number;
   podcastStatsRetentionDays: number;
+  /** Verdadero solo con los podcasts también habilitados. */
+  podcastSharingEnabled: boolean;
+  podcastSharesMax: number;
+  podcastShareDefaultDays: number;
+  podcastShareMaxDays: number;
+  podcastShareMaxStreams: number;
   podcastIndexApiKey: string | null;
   podcastIndexApiSecret: string | null;
   podcastQueueMax: number;
@@ -158,6 +165,11 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     podcastPlaybackTokenTtl: parsed.PODCAST_PLAYBACK_TOKEN_TTL,
     podcastPlaybackTokenTtlMs: parseDuration(parsed.PODCAST_PLAYBACK_TOKEN_TTL),
     podcastStatsRetentionDays: parsed.PODCAST_STATS_RETENTION_DAYS,
+    podcastSharingEnabled: parsed.PODCASTS_ENABLED && parsed.PODCAST_SHARING_ENABLED,
+    podcastSharesMax: 100,
+    podcastShareDefaultDays: 30,
+    podcastShareMaxDays: 365,
+    podcastShareMaxStreams: 10,
     podcastIndexApiKey: parsed.PODCASTINDEX_API_KEY?.trim() || null,
     podcastIndexApiSecret: parsed.PODCASTINDEX_API_SECRET?.trim() || null,
     podcastQueueMax: 200,

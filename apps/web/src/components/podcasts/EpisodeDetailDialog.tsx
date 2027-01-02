@@ -9,6 +9,7 @@ import { AddToListMenu } from "./AddToListMenu.js";
 import { EpisodeDownloadButton } from "./EpisodeDownloadButton.js";
 import { EpisodeFavoriteButton } from "./EpisodeFavoriteButton.js";
 import { EpisodeQueueMenu } from "./EpisodeQueueMenu.js";
+import { ShareButton } from "./ShareButton.js";
 import { useEpisodeFavorite } from "./useEpisodeFavorite.js";
 import { useEpisodePlayback } from "./useEpisodePlayback.js";
 
@@ -39,6 +40,8 @@ function EpisodeDetailContent({
     document.body.style.overflow = "hidden";
 
     function handleKeyDown(event: KeyboardEvent): void {
+      // El diálogo de compartir se abre encima y gestiona su propio teclado.
+      if (document.querySelector("[data-share-dialog]")) return;
       if (event.key === "Escape") {
         if (dialogRef.current?.querySelector('[role="menu"]')) return;
         event.preventDefault();
@@ -149,6 +152,12 @@ function EpisodeDetailContent({
             episodeId={episode.id}
             episodeTitle={episode.title}
             variant="label"
+          />
+          <ShareButton
+            target={{ episodeId: episode.id }}
+            title={episode.title}
+            positionSec={playback.isCurrent ? currentTime : null}
+            className="inline-flex items-center gap-1.5 rounded-lg border border-line-strong px-3 py-2 text-sm text-soft transition hover:border-pine-500 hover:text-foreground"
           />
         </div>
       </div>
