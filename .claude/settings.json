@@ -1,0 +1,14 @@
+{
+  "model": "opus",
+  "permissions": {
+    "allow": [
+      "Skill(openspec-apply-change)",
+      "Skill(openspec-archive-change)",
+      "Skill(openspec-explore)",
+      "Skill(openspec-propose)",
+      "Skill(openspec-sync-specs)",
+      "Skill(openspec-verify-change)",
+      "Bash(openspec *)"
+    ]
+  }
+}

@@ -1,12 +1,13 @@
 import { Check } from "lucide-react";
-import type { PodcastEpisode, PodcastSummary } from "../../lib/types.js";
+import type { PodcastEpisodeProgress, PodcastSummary, SharedEpisode } from "../../lib/types.js";
 import { formatEpisodeDate, formatEpisodeDuration } from "../../lib/podcastFormat.js";
 import { PodcastCover } from "./PodcastCover.js";
 import { progressBar, progressTrack } from "../uiClasses.js";
 
 export interface EpisodeDetailBodyProps {
-  episode: PodcastEpisode;
-  podcast: PodcastSummary;
+  /** Sin progreso en los enlaces compartidos. */
+  episode: SharedEpisode & { progress?: PodcastEpisodeProgress | null };
+  podcast: Pick<PodcastSummary, "title" | "author" | "imageUrl">;
   titleId: string;
   position: number;
   totalDuration: number;

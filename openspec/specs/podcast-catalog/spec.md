@@ -88,7 +88,7 @@ El sistema SHALL ofrecer el detalle de un podcast (`GET /api/v1/podcasts/:podcas
 - **THEN** recibe solo los episodios sin empezar cuyo título coincide con el término, con la paginación del conjunto resultante
 
 ### Requirement: Refresco periódico y poda segura de episodios
-El servidor SHALL refrescar periódicamente los feeds con suscriptores activos usando cabeceras condicionales (`ETag` y `Last-Modified`), concurrencia acotada, *single-flight* por feed y backoff exponencial ante fallos. Al podar feeds con más de 500 episodios, el sistema NO SHALL eliminar episodios referenciados por progreso, favoritos, cola, listas o estadísticas, marcando `removed_at` cuando desaparezcan del feed.
+El servidor SHALL refrescar periódicamente los feeds con suscriptores activos usando cabeceras condicionales (`ETag` y `Last-Modified`), concurrencia acotada, *single-flight* por feed y backoff exponencial ante fallos. Al podar feeds con más de 500 episodios, el sistema NO SHALL eliminar episodios referenciados por progreso, favoritos, cola, listas, estadísticas o enlaces compartidos vigentes, marcando `removed_at` cuando desaparezcan del feed.
 
 #### Scenario: Feed sin cambios responde 304
 - **WHEN** el planificador refresca un feed que devuelve `304 Not Modified` ante el `ETag` guardado
@@ -101,6 +101,14 @@ El servidor SHALL refrescar periódicamente los feeds con suscriptores activos u
 #### Scenario: Episodio antiguo incluido en una lista
 - **WHEN** la poda alcanza un episodio cuya única referencia es una lista de un usuario
 - **THEN** el episodio se conserva y sigue en la lista
+
+#### Scenario: Episodio antiguo con un enlace compartido
+- **WHEN** la poda alcanza un episodio cuya única referencia es un enlace compartido vigente
+- **THEN** el episodio se conserva y el enlace sigue funcionando
+
+#### Scenario: Episodio antiguo con un enlace caducado
+- **WHEN** la poda alcanza un episodio cuya única referencia es un enlace ya caducado
+- **THEN** el episodio se elimina
 
 ### Requirement: Fecha del episodio pendiente más reciente en el listado de suscripciones
 Cada elemento devuelto por `GET /api/v1/podcasts/subscriptions` SHALL incluir `latestPendingEpisodeAt`: la fecha de publicación (milisegundos) del episodio más reciente de ese podcast que esté activo (no eliminado del feed), tenga fecha de publicación y **no esté completado por el usuario autenticado**; los episodios empezados a medias cuentan como pendientes. Si el podcast no tiene ningún episodio pendiente, el valor SHALL ser `null`. El cálculo SHALL ser específico del usuario y NO SHALL alterar el orden por defecto del listado ni el contenido de los demás campos.

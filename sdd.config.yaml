@@ -1,0 +1,48 @@
+# Configuración SDD. Tras cambiar algo aquí, ejecutad: sdd sync <proyecto>
+
+openspec:
+  version: latest    # latest = sin comprobar, actualizarlo es cosa vuestra; "x.y.z" = avisa si no coincide
+  language: Spanish  # idioma de los documentos ("" = sin fijar)
+  telemetry: false
+
+# Agentes para los que se generan los comandos
+tools: [claude, opencode]
+
+# Niveles de modelo. OpenCode usa proveedor/modelo (comprobadlo con: opencode models)
+# y cada nivel puede ser de un proveedor distinto (p. ej. claude-agent/opus y
+# opencode-go/kimi-k3). Claude Code solo admite modelos de Claude.
+models:
+  high:
+    claude: opus
+    opencode: claude-agent/opus
+  medium:
+    claude: sonnet
+    opencode: claude-agent/sonnet
+  low:
+    claude: haiku
+    opencode: claude-agent/haiku
+
+# Modelo por defecto de la sesión en el proyecto ("" = no tocarlo)
+session: high
+
+# model: un nivel de "models" o un modelo por agente, p. ej.
+#        { claude: sonnet, opencode: opencode-go/glm-5.4 }
+# subagent: true = subagente sin historial | false = sesión actual (conversación).
+# explore, propose y archive preguntan cosas: conviene dejarlos en false.
+phases:
+  explore: { model: high,   subagent: false }
+  propose: { model: high,   subagent: false }
+  apply:   { model: medium, subagent: true }
+  verify:  { model: high,   subagent: true }
+  archive: { model: low,    subagent: false }
+
+# Permisos extra de Claude Code, además de las skills openspec-* y la orden openspec.
+# Ejemplo para no confirmar los tests: ["Bash(npm test *)", "Bash(npm run typecheck *)"]
+claudeAllow: []
+
+# Se añade a openspec/config.yaml solo si el proyecto aún no define "context"
+projectContext: |
+  Stack: Node.js, TypeScript en modo strict y SQLite (better-sqlite3 con Drizzle).
+  Los cambios de esquema se hacen solo mediante migraciones de Drizzle, que no tienen marcha atrás: cada change documenta cómo revertirlas.
+  Cada escenario de la spec debe tener al menos un test.
+  Requieren aprobación humana: migraciones destructivas, autenticación y dependencias nuevas.

@@ -53,7 +53,8 @@ export default defineConfig({
         globPatterns: ["**/*.{js,css,html,ico,png,svg,webmanifest}"],
         // La SPA resuelve rutas en cliente; /api nunca cae al fallback.
         navigateFallback: "index.html",
-        navigateFallbackDenylist: [/\/api\//],
+        // Los enlaces compartidos necesitan las cabeceras que pone el servidor.
+        navigateFallbackDenylist: [/\/api\//, /^\/compartido\//],
         cleanupOutdatedCaches: true,
         clientsClaim: true,
         skipWaiting: false,

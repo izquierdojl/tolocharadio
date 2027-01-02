@@ -1,8 +1,7 @@
-import { Readable } from "node:stream";
 import { Router, type Request, type Response, type NextFunction } from "express";
 import { z } from "zod";
 import type { AppContext } from "../context.js";
-import { AppError, badRequest, forbidden, serviceUnavailable, unauthorized } from "../errors.js";
+import { badRequest, forbidden, unauthorized } from "../errors.js";
 import { parseIdParam, parseIdQuery } from "../lib/params.js";
 import {
   ensureTimelineRange,
@@ -10,11 +9,10 @@ import {
   parseLimit,
   parseRange,
 } from "../lib/statsQuery.js";
-import { fetchFollowingRedirects } from "../lib/upstream.js";
 import { parseBody } from "../lib/validation.js";
 import { requireAuth } from "../middleware/auth.js";
 import type { EpisodeFilter, EpisodeSort } from "../services/podcasts/catalog.js";
-import { resolveDownloadFilename } from "../services/podcasts/downloadFilename.js";
+import { proxyEpisodeAudio } from "../services/podcasts/audioProxy.js";
 import {
   issuePodcastDownloadToken,
   issuePodcastPlaybackToken,
@@ -68,16 +66,6 @@ const progressBodySchema = z.object({
   occurredAt: z.number().int().positive().optional(),
   source: z.enum(["web", "android", "desktop"]).optional(),
 });
-
-const STREAM_COPY_HEADERS = [
-  "content-type",
-  "content-length",
-  "accept-ranges",
-  "content-range",
-  "cache-control",
-  "etag",
-  "last-modified",
-] as const;
 
 export function podcastsRouter(ctx: AppContext): Router {
   const router = Router();
@@ -563,7 +551,7 @@ export function podcastsRouter(ctx: AppContext): Router {
     }
   });
 
-  const proxyEpisodeAudio = async (
+  const serveEpisodeAudio = async (
     req: Request,
     res: Response,
     next: NextFunction,
@@ -597,95 +585,10 @@ export function podcastsRouter(ctx: AppContext): Router {
         return;
       }
 
-      const controller = new AbortController();
-      const abort = () => {
-        controller.abort();
-        if (!res.writableEnded) res.destroy();
-      };
-      req.on("close", abort);
-      res.on("close", abort);
-
-      const headers: Record<string, string> = {
-        "User-Agent": ctx.config.radioBrowserAppName,
-        Accept: "audio/*, */*",
-        "Accept-Encoding": "identity",
-      };
-      const rangeHeader = req.headers.range;
-      if (typeof rangeHeader === "string" && rangeHeader.trim().length > 0) {
-        headers.Range = rangeHeader;
-      }
-
-      let origin: globalThis.Response;
-      let finalUrl: string;
-      try {
-        ({ response: origin, finalUrl } = await fetchFollowingRedirects(episode.audioUrl, headers, {
-          signal: controller.signal,
-        }));
-      } catch (err) {
-        if (err instanceof AppError) throw err;
-        throw serviceUnavailable(
-          download ? "DOWNLOAD_UNAVAILABLE" : "STREAM_UNAVAILABLE",
-          "No se pudo conectar con el servidor de audio del episodio",
-        );
-      }
-
-      const resolvedFilename = download
-        ? resolveDownloadFilename({
-            episodeId,
-            episodeTitle: episode.title,
-            finalUrl,
-            contentType: origin.headers.get("content-type"),
-            originContentDisposition: origin.headers.get("content-disposition"),
-          })
-        : null;
-
-      if (origin.status === 416) {
-        for (const name of ["content-range", "accept-ranges"] as const) {
-          const val = origin.headers.get(name);
-          if (val) res.setHeader(name, val);
-        }
-        if (resolvedFilename) {
-          res.setHeader("Content-Disposition", resolvedFilename.contentDisposition);
-          res.setHeader("Cache-Control", "private, no-store");
-        }
-        origin.body?.cancel().catch(() => {});
-        res.status(416).end();
-        return;
-      }
-
-      if (!origin.ok) {
-        origin.body?.cancel().catch(() => {});
-        throw serviceUnavailable(
-          download ? "DOWNLOAD_UNAVAILABLE" : "STREAM_UNAVAILABLE",
-          download
-            ? "El archivo del episodio no esta disponible en este momento"
-            : "El audio del episodio no esta disponible en este momento",
-        );
-      }
-
-      for (const name of STREAM_COPY_HEADERS) {
-        const value = origin.headers.get(name);
-        if (value) res.setHeader(name, value);
-      }
-      if (resolvedFilename) {
-        res.setHeader("Content-Disposition", resolvedFilename.contentDisposition);
-        res.setHeader("Cache-Control", "private, no-store");
-      }
-      if (!res.getHeader("accept-ranges")) {
-        res.setHeader("accept-ranges", "bytes");
-      }
-
-      res.status(origin.status);
-
-      if (req.method === "HEAD" || !origin.body) {
-        origin.body?.cancel().catch(() => {});
-        res.end();
-        return;
-      }
-
-      const stream = Readable.fromWeb(origin.body);
-      stream.on("error", abort);
-      stream.pipe(res);
+      await proxyEpisodeAudio(req, res, episode, {
+        userAgent: ctx.config.radioBrowserAppName,
+        download,
+      });
     } catch (err) {
       if (res.headersSent) {
         res.destroy();
@@ -696,13 +599,13 @@ export function podcastsRouter(ctx: AppContext): Router {
   };
 
   router.get("/podcasts/episodes/:episodeId/stream", (req, res, next) =>
-    proxyEpisodeAudio(req, res, next, { download: false }),
+    serveEpisodeAudio(req, res, next, { download: false }),
   );
   router.head("/podcasts/episodes/:episodeId/stream", (req, res, next) =>
-    proxyEpisodeAudio(req, res, next, { download: false }),
+    serveEpisodeAudio(req, res, next, { download: false }),
   );
   router.get("/podcasts/episodes/:episodeId/download", (req, res, next) =>
-    proxyEpisodeAudio(req, res, next, { download: true }),
+    serveEpisodeAudio(req, res, next, { download: true }),
   );
 
   router.get("/podcasts/episodes/:episodeId/progress", auth, (req, res, next) => {

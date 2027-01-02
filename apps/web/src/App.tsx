@@ -13,6 +13,7 @@ import { CustomStations } from "./pages/CustomStations.js";
 import { Login } from "./pages/Login.js";
 import { Register } from "./pages/Register.js";
 import { Profile } from "./pages/Profile.js";
+import { SharedContent } from "./pages/SharedContent.js";
 import { NotFound } from "./pages/NotFound.js";
 import { PodcastHome } from "./pages/podcasts/PodcastHome.js";
 import { PodcastSearch } from "./pages/podcasts/PodcastSearch.js";
@@ -68,6 +69,7 @@ export function App() {
     <BrowserRouter>
       <DesktopNavigator />
       <Routes>
+        <Route path="/compartido/:token" element={<SharedContent />} />
         <Route element={<AppShell />}>
           <Route path="/" element={<Home />} />
           <Route

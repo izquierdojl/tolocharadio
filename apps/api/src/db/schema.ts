@@ -360,3 +360,31 @@ export const podcastListItems = sqliteTable(
     index("podcast_list_items_list_position").on(t.listId, t.position),
   ],
 );
+
+/** Enlaces públicos a un episodio o a un podcast. Solo se guarda el resumen del token. */
+export const podcastShares = sqliteTable(
+  "podcast_shares",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** `episode` o `podcast`. */
+    kind: text("kind").notNull(),
+    podcastId: integer("podcast_id")
+      .notNull()
+      .references(() => podcasts.id, { onDelete: "cascade" }),
+    /** Nulo en los enlaces de podcast. */
+    episodeId: integer("episode_id").references(() => podcastEpisodes.id, {
+      onDelete: "cascade",
+    }),
+    tokenHash: text("token_hash").notNull().unique(),
+    expiresAt: integer("expires_at").notNull(),
+    createdAt: integer("created_at").notNull(),
+  },
+  (t) => [
+    index("podcast_shares_user").on(t.userId),
+    index("podcast_shares_episode").on(t.episodeId),
+    index("podcast_shares_expires").on(t.expiresAt),
+  ],
+);

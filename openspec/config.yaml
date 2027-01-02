@@ -1,5 +1,10 @@
 schema: spec-driven
 skillsScope: project
+context: |
+  Stack: Node.js, TypeScript en modo strict y SQLite (better-sqlite3 con Drizzle).
+  Los cambios de esquema se hacen solo mediante migraciones de Drizzle, que no tienen marcha atrás: cada change documenta cómo revertirlas.
+  Cada escenario de la spec debe tener al menos un test.
+  Requieren aprobación humana: migraciones destructivas, autenticación y dependencias nuevas.
 
 # Project context (optional)
 # This is shown to AI when creating artifacts.

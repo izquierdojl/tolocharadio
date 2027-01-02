@@ -12,6 +12,7 @@ import {
 import { ConfirmDialog } from "../../components/ConfirmDialog.js";
 import { EpisodeRow } from "../../components/podcasts/EpisodeRow.js";
 import { PodcastCover } from "../../components/podcasts/PodcastCover.js";
+import { ShareButton } from "../../components/podcasts/ShareButton.js";
 import { SearchInput } from "../../components/SearchInput.js";
 import { EmptyState } from "../../components/EmptyState.js";
 import { isSafeImageUrl } from "../../lib/artwork.js";
@@ -192,7 +193,7 @@ export function PodcastShow() {
               {podcast.episodeCount} {podcast.episodeCount === 1 ? "episodio" : "episodios"}
             </span>
           </div>
-          <div className="mt-auto flex items-center gap-2 pt-2">
+          <div className="mt-auto flex flex-wrap items-center gap-2 pt-2">
             <button
               type="button"
               onClick={() => {
@@ -209,6 +210,11 @@ export function PodcastShow() {
               {podcast.isSubscribed ? <Check className="size-4" /> : <Rss className="size-4" />}
               {podcast.isSubscribed ? "Suscrito" : "Suscribirse"}
             </button>
+            <ShareButton
+              target={{ podcastId: podcast.id }}
+              title={podcast.title}
+              className={btnSecondary}
+            />
             {podcast.link ? (
               <a
                 href={podcast.link}
